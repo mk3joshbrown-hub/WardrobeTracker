@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.9.9)
+# Wardrobe Tracker PWA (v1.9.10)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -34,7 +34,7 @@ Buttons, inputs, filter pills and colour swatches are sized for fingers (about 4
 
 Tapping a day opens a sheet where **Planned Garments** are grouped into collapsible category sections, each showing how many items are picked. Rows match the Garments list (icon, colour dot, name, colour and type). Use **+ Expand** / **− Collapse**, or the search box to filter by name, colour or type. Picked items appear as chips at the top; tap a chip to remove it. When reopening a planned day, only the sections containing picked items are expanded. Clear / Cancel / Save Plan stay pinned at the bottom of the sheet. On the Planner itself, each planned item uses the same row (icon, colour dot, name, colour, type) with a **Log** button, or a green ✓ once worn.
 
-Tapping a day in the current or next week shows the rotation list for that date. Each garment card has a **+ Plan** button to add it to that day's plan in one tap; it changes to **✓ Planned** (tap again to remove). The banner shows how many items are planned.
+Tapping a day in the current or next week shows the rotation list for that date. Each garment card has a **+ Plan** button to add it to that day's plan in one tap; it changes to **✓ Planned** (tap again to remove). The banner shows how many items are planned. Items already planned for a different day (today or later) are left out of the list so it only suggests garments that are still free; the banner shows how many were hidden.
 
 Opening the original HTML file directly still works, but browsers do not install PWAs from `file:` URLs and the hosted app cannot read data saved there. Use an HTTP localhost server for desktop testing or an HTTPS URL for phone installation.
 

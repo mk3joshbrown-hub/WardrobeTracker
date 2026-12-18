@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.9.9)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.9.10)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -223,6 +223,7 @@
     .plan-done { color: var(--success); font-weight: 800; font-size: 1.1rem; min-width: 44px; text-align: center; }
     .plan-toggle { border-color: var(--warn); color: var(--warn); }
     .plan-toggle.on { background: var(--warn); border-color: var(--warn); color: #0B0F17; font-weight: 800; }
+    .plan-hidden { color: var(--muted); font-size: 0.72rem; white-space: nowrap; }
     .ev-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; }
     .ev-pick.on { border-color: var(--ev); background: color-mix(in srgb, var(--ev) 22%, transparent); font-weight: 800; }
     .ev-stat-tools { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; }
@@ -351,7 +352,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.9</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.10</span></div>
       <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
         <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
         <span id="headerBackupText">Never backed up</span>
@@ -1111,9 +1112,15 @@
     const evs = plan ? plan.events : []; const pIds = plan ? (plan.plannedGarmentIds || []) : [];
     const canPlan = selectedCalendarDate >= toISO(addDays(LAST_MON, 7));
     const dateLabel = new Date(`${selectedCalendarDate}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    const plannedElsewhere = new Set(db.plannedDays
+      .filter(p => p.date >= TODAY_ISO && p.date !== selectedCalendarDate)
+      .flatMap(p => p.plannedGarmentIds || []));
+    plannedElsewhere.forEach(id => { if (pIds.includes(id)) plannedElsewhere.delete(id); });
+    const available = db.garments.filter(g => !plannedElsewhere.has(g.id));
+    const hidden = db.garments.length - available.length;
     banner.style.display = "flex";
-    banner.innerHTML = `<div><strong>${canPlan ? "Planning " : ""}${escapeHtml(dateLabel)}</strong> ${evs.length ? "— Sorted for " + escapeHtml(evs.join(",")) : "— Longest unworn"}${canPlan ? ` · <span class="plan-count${pIds.length ? " on" : ""}">${pIds.length} planned</span>` : ""}</div><button class="xs" aria-label="Close selected date" onclick="selectedCalendarDate=null;renderPlanner();">✕</button>`;
-    list.innerHTML = sortGarmentsByRotation(db.garments, evs).map(g => buildCard(g, evs, pIds, canPlan ? selectedCalendarDate : null)).join("");
+    banner.innerHTML = `<div><strong>${canPlan ? "Planning " : ""}${escapeHtml(dateLabel)}</strong> ${evs.length ? "— Sorted for " + escapeHtml(evs.join(",")) : "— Longest unworn"}${canPlan ? ` · <span class="plan-count${pIds.length ? " on" : ""}">${pIds.length} planned</span>` : ""}${hidden ? ` · <span class="plan-hidden">${hidden} planned on other days hidden</span>` : ""}</div><button class="xs" aria-label="Close selected date" onclick="selectedCalendarDate=null;renderPlanner();">✕</button>`;
+    list.innerHTML = sortGarmentsByRotation(available, evs).map(g => buildCard(g, evs, pIds, canPlan ? selectedCalendarDate : null)).join("");
   }
   function toggleQuickPlan(iso, gid) {
     let plan = db.plannedDays.find(p => p.date === iso);
