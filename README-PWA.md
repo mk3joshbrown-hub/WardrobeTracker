@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.9.13)
+# Wardrobe Tracker PWA (v1.9.14)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -40,7 +40,7 @@ Opening the original HTML file directly still works, but browsers do not install
 
 ## Stats: Wears by Event
 
-The Stats tab opens with **Wears by Event**. Tap an event letter to list every garment worn for that event, using the same row as the Planner (icon, colour dot, name, colour, type). Each row shows its rank, the number of wears for that event and the last date worn ("No date" for wears that come only from the starting event sequence). Use **Order** to switch between Most worn, Recently worn and Longest ago. The **Period** selector at the top of Stats applies to every card (event list, event breakdown bars, **Garment Wear Counts**, group balance and category averages): All time, Last 30 days or This year. **Garment Wear Counts** ranks every garment by wears in the period (Most or Least worn) with per-event letter badges, so you can compare items side by side. Date-limited views count dated wear logs only; All time also includes starting event sequences. Versatility remains an all-time summary.
+The Stats tab opens with **Wears by Event**. Tap an event letter to list every garment worn for that event, using the same row as the Planner (icon, colour dot, name, colour, type). Each row shows its rank, the number of wears for that event and the last date worn ("No date" for wears that come only from the starting event sequence). Use **Order** to switch between Most worn, Recently worn, Longest ago and **Not yet worn**. Not yet worn lists garments with no wears for that event in the chosen period, oldest last-worn (any event) first, showing "Never" if the item has no dated wears. The **Period** selector at the top of Stats applies to every card (event list, event breakdown bars, **Garment Wear Counts**, group balance and category averages): All time, Last 30 days or This year. **Garment Wear Counts** ranks every garment by wears in the period (Most or Least worn) with per-event letter badges, so you can compare items side by side. Date-limited views count dated wear logs only; All time also includes starting event sequences. Versatility remains an all-time summary.
 
 ## Event letters on wear logs
 
