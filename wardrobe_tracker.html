@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.9.10)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.9.13)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -67,8 +67,16 @@
     .backup-reminder { min-height: 28px; margin-top: 3px; padding: 2px 6px; font-size: 0.7rem; color: var(--warn); }
     .backup-reminder[data-status="recent"] { color: var(--success); }
     .backup-reminder[data-status="overdue"] { color: var(--danger); }
+    .header-backup-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .backup-quick-export { min-height: 36px; padding: 4px 9px; font-size: 0.72rem; color: var(--warn); border-color: rgba(251, 191, 36, 0.4); white-space: nowrap; }
     #backupSettings { scroll-margin-top: calc(90px + env(safe-area-inset-top, 0px)); }
     .backup-feedback:not(:empty) { margin-top: 8px; }
+    .backup-reminder { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.1); color: var(--warn); font-size: 0.8rem; font-weight: 600; }
+    .backup-reminder[hidden] { display: none; }
+    .backup-reminder[data-status="overdue"], .backup-reminder[data-status="missing"] { border-color: rgba(248, 113, 113, 0.5); background: rgba(248, 113, 113, 0.1); color: var(--danger); }
+    .backup-reminder button { min-height: 44px; flex-shrink: 0; }
+    .ev-stat-tags { display: flex; flex-wrap: wrap; gap: 3px; justify-content: flex-end; margin-top: 2px; }
+    .ev-stat-tags .badge { font-size: 0.6rem; padding: 1px 4px; }
     .backup-feedback[data-result="success"] { color: var(--success); }
     .backup-feedback[data-result="error"] { color: var(--danger); }
 
@@ -224,11 +232,24 @@
     .plan-toggle { border-color: var(--warn); color: var(--warn); }
     .plan-toggle.on { background: var(--warn); border-color: var(--warn); color: #0B0F17; font-weight: 800; }
     .plan-hidden { color: var(--muted); font-size: 0.72rem; white-space: nowrap; }
+    .form-status { color: var(--danger); font-size: 0.76rem; font-weight: 700; margin-top: 6px; }
+    .form-status:empty { display: none; }
+    .hist-totals { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 4px; }
+    .hist-item.no-ev { background: var(--warn-soft); border-radius: 6px; }
+    .hist-main { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+    .hist-warn { font-size: 0.68rem; font-weight: 700; color: var(--warn); }
+    .hist-evs { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
+    .hist-ev { min-width: 40px; min-height: 40px; padding: 0 8px; border-radius: 8px; font-weight: 800; font-size: 0.82rem; color: var(--muted); background: transparent; border: 1px dashed var(--border); }
+    .hist-ev.on { background: var(--ev); border: 1px solid var(--ev); color: #0B0F17; }
     .ev-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; }
     .ev-pick.on { border-color: var(--ev); background: color-mix(in srgb, var(--ev) 22%, transparent); font-weight: 800; }
     .ev-stat-tools { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; }
     .ev-stat-tools label { font-size: 0.76rem; font-weight: 700; color: var(--muted); }
     .ev-stat-tools select { flex: 1; }
+    .ev-stat-period { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+    .ev-stat-period label { font-size: 0.76rem; font-weight: 700; color: var(--muted); }
+    .ev-stat-period select { flex: 1; }
+    .ev-stat-note { font-size: 0.68rem; color: var(--muted); margin: 4px 0 8px; }
     .ev-stat-summary { font-size: 0.76rem; color: var(--muted); margin-bottom: 8px; }
     .ev-stat-list { display: flex; flex-direction: column; gap: 6px; }
     .ev-rank { min-width: 20px; text-align: center; font-weight: 800; font-size: 0.78rem; color: var(--muted); }
@@ -343,6 +364,8 @@
     .plan-g-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
     .plan-g-colour { font-size: 0.7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .plan-empty { padding: 12px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+    .plan-item-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .plan-conflict { padding-left: 42px; color: var(--warn); font-size: 0.7rem; }
     .sheet-actions { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-between; gap: 8px; margin: 12px -16px calc(-16px - env(safe-area-inset-bottom, 0px)); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--border); z-index: 2; }
   </style>
 </head>
@@ -352,11 +375,14 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.10</span></div>
-      <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
-        <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
-        <span id="headerBackupText">Never backed up</span>
-      </button>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.13</span></div>
+      <div class="header-backup-row">
+        <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
+          <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
+          <span id="headerBackupText">Never backed up</span>
+        </button>
+        <button type="button" class="backup-quick-export" id="headerBackupExport" onclick="exportJSON()" aria-label="Export a new wardrobe backup now" title="Export a new wardrobe backup now" hidden>Export now</button>
+      </div>
     </div>
     <div class="header-actions">
       <button class="primary sm" onclick="openQuickWearModal(null)">+ Add Wear</button>
@@ -415,6 +441,17 @@
 
     <!-- TAB 3: STATS -->
     <section id="tab-stats" class="tab-pane">
+      <div class="stat-card stats-period-card">
+        <div class="ev-stat-period">
+          <label for="statsEventPeriod">Period</label>
+          <select id="statsEventPeriod" onchange="statsEventPeriod=this.value;renderStats();">
+            <option value="all">All time</option>
+            <option value="30days">Last 30 days</option>
+            <option value="year">This year</option>
+          </select>
+        </div>
+        <p class="ev-stat-note">Applies to every Stats card. Date ranges use logged wears only; starting event sequences are included in All time.</p>
+      </div>
       <div class="stat-card">
         <h3>Wears by Event</h3>
         <div id="statsEventPicker" class="chip-grid" role="group" aria-label="Choose event"></div>
@@ -433,6 +470,18 @@
         <h3>Event Type Breakdown</h3>
         <div id="statsEventBars"></div>
         <div id="statsVersatilitySummary" style="margin-top:10px; font-size:0.76rem; color:var(--muted);"></div>
+      </div>
+      <div class="stat-card">
+        <h3>Garment Wear Counts</h3>
+        <div class="ev-stat-tools">
+          <label for="statsGarmentSort">Order</label>
+          <select id="statsGarmentSort" onchange="statsGarmentSort=this.value;renderGarmentWearCounts();">
+            <option value="most">Most worn</option>
+            <option value="least">Least worn</option>
+          </select>
+        </div>
+        <div id="statsGarmentSummary" class="ev-stat-summary"></div>
+        <div id="statsGarmentList" class="ev-stat-list"></div>
       </div>
       <div class="stat-card">
         <h3>Category Group Balance</h3>
@@ -517,6 +566,10 @@
       <div class="set-card" id="backupSettings">
         <h3>Data &amp; Backups</h3>
         <p class="set-sub" id="lastBackupDetails">No backup export recorded.</p>
+        <div id="settingsBackupReminder" class="backup-reminder" role="status" hidden>
+          <span id="settingsBackupReminderText"></span>
+          <button type="button" class="sm primary" onclick="exportJSON()">Export now</button>
+        </div>
         <div class="inline-form">
           <button type="button" class="sm primary" id="exportBackupButton" onclick="exportJSON()">Export Backup</button>
           <button type="button" class="sm" onclick="document.getElementById('importJsonInput').click()">Restore Backup</button>
@@ -557,9 +610,9 @@
 <dialog id="wearModal">
   <div class="sheet-head"><h3>Log Garment Wear</h3><button class="xs ghost" onclick="this.closest('dialog').close()">✕</button></div>
   <form onsubmit="saveWearLog(event)">
-    <div class="f-group"><label>Date Worn</label><input type="date" id="wearDateInput" required onchange="syncWearModalForDate()" /></div>
-    <div class="f-group"><label>Garment (planned items prioritized)</label><select id="wearGarmentSelect" required></select></div>
-    <div class="f-group"><label>Events</label><div id="wearEventChips" class="chip-grid"></div></div>
+    <div class="f-group"><label for="wearDateInput">Date Worn</label><input type="date" id="wearDateInput" required onchange="syncWearModalForDate()" /></div>
+    <div class="f-group"><label for="wearGarmentSelect">Garment (planned items prioritized)</label><select id="wearGarmentSelect" required></select></div>
+    <div class="f-group"><label>Events</label><div id="wearEventChips" class="chip-grid"></div><div id="wearFormStatus" class="form-status" role="alert"></div></div>
     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
       <button type="button" class="sm" onclick="this.closest('dialog').close()">Cancel</button>
       <button type="submit" class="sm primary">Save Wear</button>
@@ -1092,7 +1145,7 @@
             (plan.plannedGarmentIds || []).map(gid => {
               const pg = db.garments.find(x => x.id === gid); if (!pg) return "";
               const done = worn.some(we => we.g.id === gid);
-              return `<div class="plan-g-row${done ? " done" : ""}">${garmentIdentHtml(pg)}${done ? `<span class="plan-done" aria-label="Worn">✓</span>` : `<button class="xs primary" onclick="event.stopPropagation();confirmPlannedWorn('${iso}','${gid}')">Log</button>`}</div>`;
+              return `<div class="plan-g-row${done ? " done" : ""}">${garmentIdentHtml(pg)}${done ? `<span class="plan-done" aria-label="Worn">✓</span>` : `<button class="xs primary" onclick="event.stopPropagation();openWearModalFor('${iso}','${gid}')">Log</button>`}</div>`;
             }).join("") + `</div>` : "";
         const wornHtml = worn.map(we => `<div class="worn-row"><span>${we.g.name} ${(we.events || []).map(c => `<span class="badge" style="background:${getEventObj(c).color}">${c}</span>`).join(" ")}</span><button class="xs danger" onclick="event.stopPropagation();removeCalendarWear('${we.g.id}',${we.idx})">✕</button></div>`).join("");
         body += `<div class="v-day-card ${iso === TODAY_ISO ? 'today' : ''} ${iso === selectedCalendarDate ? 'selected' : ''}" onclick="selectedCalendarDate='${iso}';renderPlanner();">
@@ -1122,11 +1175,35 @@
     banner.innerHTML = `<div><strong>${canPlan ? "Planning " : ""}${escapeHtml(dateLabel)}</strong> ${evs.length ? "— Sorted for " + escapeHtml(evs.join(",")) : "— Longest unworn"}${canPlan ? ` · <span class="plan-count${pIds.length ? " on" : ""}">${pIds.length} planned</span>` : ""}${hidden ? ` · <span class="plan-hidden">${hidden} planned on other days hidden</span>` : ""}</div><button class="xs" aria-label="Close selected date" onclick="selectedCalendarDate=null;renderPlanner();">✕</button>`;
     list.innerHTML = sortGarmentsByRotation(available, evs).map(g => buildCard(g, evs, pIds, canPlan ? selectedCalendarDate : null)).join("");
   }
+  function getPlanConflictMessage(iso, gid) {
+    const plannedDates = db.plannedDays
+      .filter(p => p.date >= TODAY_ISO && p.date !== iso && (p.plannedGarmentIds || []).includes(gid))
+      .map(p => p.date)
+      .sort();
+    const garment = db.garments.find(g => g.id === gid);
+    const recentWear = garment && (garment.wearHistory || [])
+      .filter(w => w.date >= toISO(addDays(new Date(`${iso}T00:00:00`), -7)) && w.date <= iso)
+      .map(w => w.date)
+      .sort()
+      .pop();
+    const formatDate = date => new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    const conflicts = [];
+    if (plannedDates.length) conflicts.push(`Already planned for ${plannedDates.map(formatDate).join(", ")}.`);
+    if (recentWear) conflicts.push(`${recentWear === iso ? "Already logged" : "Recently worn"} on ${formatDate(recentWear)}.`);
+    return conflicts.join(" ");
+  }
   function toggleQuickPlan(iso, gid) {
     let plan = db.plannedDays.find(p => p.date === iso);
     if (!plan) { plan = { date: iso, note: "", events: [], plannedGarmentIds: [] }; db.plannedDays.push(plan); }
     const ids = plan.plannedGarmentIds || (plan.plannedGarmentIds = []);
     const idx = ids.indexOf(gid);
+    if (idx < 0) {
+      const conflict = getPlanConflictMessage(iso, gid);
+      if (conflict && !window.confirm(`${conflict}\n\nAdd to this date anyway?`)) {
+        if (!plan.note && !(plan.events || []).length && !ids.length) db.plannedDays = db.plannedDays.filter(p => p !== plan);
+        return;
+      }
+    }
     if (idx >= 0) ids.splice(idx, 1); else ids.push(gid);
     if (!plan.note && !plan.events.length && !ids.length) db.plannedDays = db.plannedDays.filter(p => p !== plan);
     persist(); renderPlanner();
@@ -1135,10 +1212,6 @@
     const btn = e.target.closest("[data-plan-toggle]"); if (!btn || !selectedCalendarDate) return;
     toggleQuickPlan(selectedCalendarDate, btn.dataset.planToggle);
   });
-  function confirmPlannedWorn(iso, gid) {
-    const g = db.garments.find(x => x.id === gid); const p = db.plannedDays.find(x => x.date === iso);
-    if (g) { g.wearHistory.push({ date: iso, events: p ? [...p.events] : [] }); persist(); renderPlanner(); }
-  }
   function removeCalendarWear(gid, idx) {
     const g = db.garments.find(x => x.id === gid);
     if (g) { g.wearHistory.splice(idx, 1); persist(); renderPlanner(); }
@@ -1147,6 +1220,47 @@
   // --- Tab 3: Stats ---
   let statsEventCode = null;
   let statsEventSort = "most";
+  let statsEventPeriod = "all";
+  function getStatsPeriodStart() {
+    if (statsEventPeriod === "30days") return toISO(addDays(new Date(`${TODAY_ISO}T00:00:00`), -29));
+    if (statsEventPeriod === "year") return `${TODAY_ISO.slice(0, 4)}-01-01`;
+    return null;
+  }
+  function getStatsWearCount(g) {
+    const start = getStatsPeriodStart();
+    if (!start) return (g.wearHistory || []).length + expandEventSequence(g.eventSequence).length;
+    return (g.wearHistory || []).filter(w => w.date >= start && w.date <= TODAY_ISO).length;
+  }
+  function getStatsEventCount(g, code) {
+    const start = getStatsPeriodStart();
+    if (!start) return getEventCount(g, [code]);
+    return (g.wearHistory || []).reduce((total, w) =>
+      total + (w.date >= start && w.date <= TODAY_ISO ? (w.events || []).filter(event => event === code).length : 0), 0);
+  }
+  function getStatsPeriodLabel() {
+    return statsEventPeriod === "30days" ? "Last 30 days" : statsEventPeriod === "year" ? "This year" : "All time";
+  }
+  let statsGarmentSort = "most";
+  function renderGarmentWearCounts() {
+    document.getElementById("statsGarmentSort").value = statsGarmentSort;
+    const rows = db.garments.map(g => ({
+      g,
+      count: getStatsWearCount(g),
+      events: db.events.map(ev => ({ ev, n: getStatsEventCount(g, ev.code) })).filter(x => x.n > 0)
+    }));
+    const byName = (a, b) => a.g.name.localeCompare(b.g.name);
+    rows.sort(statsGarmentSort === "least" ? (a, b) => a.count - b.count || byName(a, b) : (a, b) => b.count - a.count || byName(a, b));
+    const total = rows.reduce((s, r) => s + r.count, 0);
+    const unworn = rows.filter(r => r.count === 0).length;
+    document.getElementById("statsGarmentSummary").textContent =
+      `${getStatsPeriodLabel()} · ${total} wear${total === 1 ? "" : "s"} across ${rows.length - unworn} item${rows.length - unworn === 1 ? "" : "s"}${unworn ? ` · ${unworn} not worn` : ""}`;
+    document.getElementById("statsGarmentList").innerHTML = rows.length ? rows.map((r, i) => `<div class="plan-g-row ev-stat-row">
+        <span class="ev-rank">${i + 1}</span>
+        ${garmentIdentHtml(r.g)}
+        <span class="ev-stat-num"><strong>×${r.count}</strong><span class="ev-stat-tags">${r.events.map(x =>
+          `<span class="badge" style="background:${escapeHtml(x.ev.color)}" title="${escapeHtml(x.ev.label)}">${escapeHtml(x.ev.code)}${x.n > 1 ? x.n : ""}</span>`).join("")}</span></span>
+      </div>`).join("") : `<div class="plan-empty">Add garments to see wear counts.</div>`;
+  }
   function renderEventWearList() {
     const picker = document.getElementById("statsEventPicker");
     if (!db.events.some(e => e.code === statsEventCode)) statsEventCode = db.events.length ? db.events[0].code : null;
@@ -1155,12 +1269,20 @@
       return `<button type="button" class="ev-pick${on ? " on" : ""}" data-ev-code="${escapeHtml(ev.code)}" aria-pressed="${on}" style="--ev:${escapeHtml(ev.color)}"><span class="badge" style="background:${escapeHtml(ev.color)}">${escapeHtml(ev.code)}</span>${escapeHtml(ev.label)}</button>`;
     }).join("");
     document.getElementById("statsEventSort").value = statsEventSort;
+    document.getElementById("statsEventPeriod").value = statsEventPeriod;
     const list = document.getElementById("statsEventList"); const summary = document.getElementById("statsEventSummary");
     if (!statsEventCode) { summary.textContent = "Add events in Settings to see this breakdown."; list.innerHTML = ""; return; }
     const ev = getEventObj(statsEventCode);
+    const periodStart = getStatsPeriodStart();
+    const periodLabel = getStatsPeriodLabel();
     const rows = db.garments.map(g => {
-      const dates = (g.wearHistory || []).filter(w => (w.events || []).includes(ev.code)).map(w => w.date).sort();
-      return { g, count: getEventCount(g, [ev.code]), last: dates.length ? dates[dates.length - 1] : null };
+      const entries = (g.wearHistory || []).filter(w =>
+        (w.events || []).includes(ev.code) &&
+        (!periodStart || (w.date >= periodStart && w.date <= TODAY_ISO))
+      );
+      const dates = entries.map(w => w.date).sort();
+      const count = getStatsEventCount(g, ev.code);
+      return { g, count, last: dates.length ? dates[dates.length - 1] : null };
     }).filter(r => r.count > 0);
     const byName = (a, b) => a.g.name.localeCompare(b.g.name);
     const byDate = (a, b) => (a.last || "").localeCompare(b.last || "");
@@ -1171,8 +1293,9 @@
     };
     rows.sort(sorters[statsEventSort] || sorters.most);
     const total = rows.reduce((s, r) => s + r.count, 0);
-    const unworn = db.garments.length - rows.length;
-    summary.innerHTML = `<strong>[${escapeHtml(ev.code)}] ${escapeHtml(ev.label)}</strong> · ${total} wear${total === 1 ? "" : "s"} across ${rows.length} item${rows.length === 1 ? "" : "s"}${unworn ? ` · ${unworn} not yet worn` : ""}`;
+    const notCount = db.garments.length - rows.length;
+    const notLabel = statsEventPeriod === "all" ? "not yet worn" : "not worn in period";
+    summary.innerHTML = `<strong>[${escapeHtml(ev.code)}] ${escapeHtml(ev.label)}</strong> · ${escapeHtml(periodLabel)} · ${total} wear${total === 1 ? "" : "s"} across ${rows.length} item${rows.length === 1 ? "" : "s"}${notCount ? ` · ${notCount} ${notLabel}` : ""}`;
     list.innerHTML = rows.length ? rows.map((r, i) => `<div class="plan-g-row ev-stat-row">
         <span class="ev-rank">${i + 1}</span>
         ${garmentIdentHtml(r.g)}
@@ -1185,7 +1308,8 @@
   });
   function renderStats() {
     renderEventWearList();
-    const counts = db.events.map(ev => ({ ev, total: db.garments.reduce((s, g) => s + getEventCount(g, [ev.code]), 0) }));
+    renderGarmentWearCounts();
+    const counts = db.events.map(ev => ({ ev, total: db.garments.reduce((s, g) => s + getStatsEventCount(g, ev.code), 0) }));
     const grand = counts.reduce((s, x) => s + x.total, 0) || 1;
     document.getElementById("statsEventBars").innerHTML = counts.map(({ ev, total }) => {
       const pct = Math.round((total / grand) * 100);
@@ -1196,15 +1320,15 @@
       const u = new Set([...expandEventSequence(g.eventSequence), ...(g.wearHistory || []).flatMap(w => w.events)]).size;
       if (u === 0) none++; else if (u === 1) spec++; else cross++;
     });
-    document.getElementById("statsVersatilitySummary").innerHTML = `<strong>Versatility:</strong> ${spec} specialists (1 event) · ${cross} crossovers (2+ events) · ${none} untagged`;
+    document.getElementById("statsVersatilitySummary").innerHTML = `<strong>Versatility (all time):</strong> ${spec} specialists (1 event) · ${cross} crossovers (2+ events) · ${none} untagged`;
 
     const totalItems = db.garments.length || 1;
-    const totalWears = db.garments.reduce((s, g) => s + (g.wearHistory || []).length + expandEventSequence(g.eventSequence).length, 0) || 1;
+    const totalWears = db.garments.reduce((s, g) => s + getStatsWearCount(g), 0) || 1;
     document.getElementById("statsGroupBalance").innerHTML = db.categoryGroups.map(grp => {
       const cIds = db.categories.filter(c => c.groupId === grp.id).map(c => c.id);
       const items = db.garments.filter(g => cIds.includes(g.categoryId));
       const itemPct = Math.round((items.length / totalItems) * 100);
-      const wSum = items.reduce((s, g) => s + (g.wearHistory || []).length + expandEventSequence(g.eventSequence).length, 0);
+      const wSum = items.reduce((s, g) => s + getStatsWearCount(g), 0);
       const wearPct = Math.round((wSum / totalWears) * 100);
       return `<div class="bar-row"><div class="bar-lbl"><span><strong>${grp.name}</strong></span><span>Wardrobe ${itemPct}% vs Wears ${wearPct}%</span></div>
         <div class="bar-track" style="margin-bottom:2px;"><div class="bar-fill" style="width:${itemPct}%;background:var(--muted)"></div></div>
@@ -1213,7 +1337,7 @@
 
     document.getElementById("statsCategoryAverages").innerHTML = db.categories.map(cat => {
       const items = db.garments.filter(g => g.categoryId === cat.id);
-      const wSum = items.reduce((s, g) => s + (g.wearHistory || []).length + expandEventSequence(g.eventSequence).length, 0);
+      const wSum = items.reduce((s, g) => s + getStatsWearCount(g), 0);
       return { name: cat.name, avg: items.length ? (wSum / items.length) : 0, count: items.length };
     }).sort((a, b) => b.avg - a.avg).map(r => `<div class="ref-row"><span><strong>${r.name}</strong> (${r.count} items)</span><span>${r.avg.toFixed(1)} avg/item</span></div>`).join("");
   }
@@ -1355,7 +1479,12 @@
     document.getElementById("wearDateInput").value = (activeTab === "planner" && selectedCalendarDate) ? selectedCalendarDate : TODAY_ISO;
     syncWearModalForDate(preId); document.getElementById("wearModal").showModal();
   }
+  function openWearModalFor(iso, gid) {
+    document.getElementById("wearDateInput").value = iso;
+    syncWearModalForDate(gid); document.getElementById("wearModal").showModal();
+  }
   function syncWearModalForDate(preId) {
+    document.getElementById("wearFormStatus").textContent = "";
     const iso = document.getElementById("wearDateInput").value;
     const plan = db.plannedDays.find(p => p.date === iso);
     const pIds = plan ? (plan.plannedGarmentIds || []) : [];
@@ -1377,14 +1506,35 @@
     if (activeTab === "planner") renderPlanner();
     if (activeTab === "stats") renderStats();
   }
+  let historyGarmentId = null;
   function openHistoryModal(gid) {
-    const g = db.garments.find(x => x.id === gid);
+    const g = db.garments.find(x => x.id === gid); if (!g) return;
+    historyGarmentId = gid;
     document.getElementById("histModalTitle").textContent = g.name;
-    document.getElementById("histSummary").innerHTML = `Logged: <strong>${g.wearHistory.length}</strong> · Seq: ${formatSequenceHtml(g.eventSequence) || "None"}`;
+    const evTotals = db.events.map(e => `<span class="badge" style="background:${escapeHtml(e.color)}">${escapeHtml(e.code)}:${getEventCount(g, [e.code])}</span>`).join(" ");
+    document.getElementById("histSummary").innerHTML = `Logged: <strong>${g.wearHistory.length}</strong> · Seq: ${formatSequenceHtml(g.eventSequence) || "None"}<div class="hist-totals">${evTotals}</div><div>Tap a letter on an entry to add or remove that event.</div>`;
     const list = g.wearHistory.map((l, idx) => ({ ...l, idx })).sort((a, b) => b.date.localeCompare(a.date));
-    document.getElementById("histList").innerHTML = list.length ? list.map(i => `<div class="hist-item"><span><strong>${i.date}</strong> ${i.events.map(c => `<span class="badge" style="background:${getEventObj(c).color}">${c}</span>`).join(" ")}</span><button class="xs danger" onclick="deleteWearEntry('${g.id}',${i.idx})">Delete</button></div>`).join("") : `<div style="padding:12px;color:var(--muted);text-align:center;">No wear logs yet.</div>`;
-    document.getElementById("historyModal").showModal();
+    document.getElementById("histList").innerHTML = list.length ? list.map(i => {
+      const evs = i.events || [];
+      const toggles = db.events.map(e => {
+        const on = evs.includes(e.code);
+        return `<button type="button" class="hist-ev${on ? " on" : ""}" data-hist-idx="${i.idx}" data-hist-ev="${escapeHtml(e.code)}" aria-pressed="${on}" aria-label="${escapeHtml(e.label)} on ${escapeHtml(i.date)}" style="--ev:${escapeHtml(e.color)}">${escapeHtml(e.code)}</button>`;
+      }).join("");
+      return `<div class="hist-item${evs.length ? "" : " no-ev"}"><div class="hist-main"><strong>${escapeHtml(i.date)}</strong>${evs.length ? "" : `<span class="hist-warn">No event</span>`}<div class="hist-evs">${toggles}</div></div><button class="xs danger" onclick="deleteWearEntry('${g.id}',${i.idx})">Delete</button></div>`;
+    }).join("") : `<div style="padding:12px;color:var(--muted);text-align:center;">No wear logs yet.</div>`;
+    const modal = document.getElementById("historyModal"); if (!modal.open) modal.showModal();
   }
+  document.getElementById("histList").addEventListener("click", e => {
+    const btn = e.target.closest("[data-hist-ev]"); if (!btn) return;
+    const g = db.garments.find(x => x.id === historyGarmentId); if (!g) return;
+    const entry = g.wearHistory[Number(btn.dataset.histIdx)]; if (!entry) return;
+    const code = btn.dataset.histEv; entry.events = entry.events || [];
+    entry.events = entry.events.includes(code) ? entry.events.filter(c => c !== code) : [...entry.events, code];
+    freezeGarmentOrder(); persist(); openHistoryModal(g.id);
+    if (activeTab === "garments") renderGarments();
+    if (activeTab === "planner") renderPlanner();
+    if (activeTab === "stats") renderStats();
+  });
   function deleteWearEntry(gid, idx) {
     const g = db.garments.find(x => x.id === gid); if (!g) return;
     freezeGarmentOrder(); g.wearHistory.splice(idx, 1); persist(); openHistoryModal(gid); renderGarments();
@@ -1427,10 +1577,11 @@
       const collapsed = !q && !!planCollapsedCats[cat.id];
       const rows = items.map(g => {
         const on = tempPlanGarmentIds.includes(g.id);
-        return `<label class="plan-g-item${on ? " selected" : ""}">
+        const conflict = getPlanConflictMessage(document.getElementById("planDateInput").value, g.id);
+        return `<div class="plan-item-wrap"><label class="plan-g-item${on ? " selected" : ""}">
           <input type="checkbox" data-garment-id="${escapeHtml(g.id)}" ${on ? "checked" : ""} aria-label="Plan ${escapeHtml(g.name)}" />
           ${garmentIdentHtml(g)}
-        </label>`;
+        </label>${conflict ? `<span class="plan-conflict">⚠ ${escapeHtml(conflict)} Select anyway to keep it planned.</span>` : ""}</div>`;
       }).join("");
       return `<div class="cat-section${collapsed ? " collapsed" : ""}">
         <button type="button" class="cat-header plan-cat-header" data-cat-id="${escapeHtml(cat.id)}" aria-expanded="${!collapsed}">
@@ -1461,6 +1612,13 @@
     const list = document.getElementById("planGarmentChecklist");
     list.addEventListener("change", e => {
       const id = e.target.dataset && e.target.dataset.garmentId; if (!id) return;
+      if (e.target.checked) {
+        const conflict = getPlanConflictMessage(document.getElementById("planDateInput").value, id);
+        if (conflict && !window.confirm(`${conflict}\n\nPlan it for this date anyway?`)) {
+          e.target.checked = false;
+          return;
+        }
+      }
       togglePlanGarment(id, e.target.checked);
       e.target.closest(".plan-g-item").classList.toggle("selected", e.target.checked);
       const section = e.target.closest(".cat-section");
@@ -1602,14 +1760,24 @@
     const days = Math.floor(age / day);
     const status = !hasBackup ? "missing" : age > 14 * day ? "overdue" : age >= 7 * day ? "warning" : "recent";
     const label = !hasBackup ? "Never backed up" : days === 0 ? "Backup today" : `Backup ${days}d ago`;
-    const detail = hasBackup ? `Last backup export: ${new Date(timestamp).toLocaleString()}.` : "No backup export recorded.";
+    const ageText = days === 0 ? "today" : days === 1 ? "1 day ago" : `${days} days ago`;
+    const detail = hasBackup ? `Last backup export: ${new Date(timestamp).toLocaleString()} (${ageText}).` : "No backup export recorded.";
     const button = document.getElementById("headerBackupStatus");
+    const exportButton = document.getElementById("headerBackupExport");
     button.dataset.status = status;
     button.title = `${detail} Open Data & Backups.`;
     button.setAttribute("aria-label", `${label}. ${button.title}`);
+    exportButton.hidden = status === "recent";
+    exportButton.title = hasBackup ? `${detail} Export an updated backup now.` : "No backup export recorded. Export a backup now.";
     document.getElementById("headerBackupText").textContent = label;
     document.getElementById("headerBackupIcon").textContent = status === "recent" ? "\u2713" : "\u26a0";
     document.getElementById("lastBackupDetails").textContent = detail;
+    const reminder = document.getElementById("settingsBackupReminder");
+    reminder.hidden = status === "recent";
+    reminder.dataset.status = status;
+    document.getElementById("settingsBackupReminderText").textContent = hasBackup
+      ? `Backup due — last export was ${ageText}.`
+      : "No backup yet — export one to keep your wardrobe safe.";
   }
   function showBackupFeedback(message, result) {
     const status = document.getElementById("backupStatus");

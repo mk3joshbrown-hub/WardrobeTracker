@@ -1,5 +1,5 @@
 const CACHE_PREFIX = `wardrobe:${self.registration.scope}:`;
-const CACHE_NAME = `${CACHE_PREFIX}v1.9.10`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.9.13`;
 const APP_URL = new URL("./wardrobe_tracker.html", self.registration.scope).href;
 const ENTRY_URLS = new Set([
   self.registration.scope,

@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.9.10)
+# Wardrobe Tracker PWA (v1.9.13)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -12,7 +12,7 @@ Wardrobe Tracker uses the same phone installation and offline approach as ScoreP
 
 Use **Settings > Data & Backups > Export Backup** to download a dated JSON file. Transfer it privately to your phone, then choose **Restore Backup** in the installed app. Restoring replaces the wardrobe on that device. Older `wardrobe.json` backups still work. Only restore files you trust.
 
-The header reminder opens **Data & Backups** and shows the age of the last backup export: green under 7 days, amber from 7 through exactly 14 days (or if no export is recorded), and red after 14 days. The date marks when the download was requested, not proof it was saved. Restores keep the date recorded in the backup; restoring an older file without that date or loading sample data returns the reminder to **Never backed up**.
+The header reminder opens **Data & Backups** and shows the age of the last backup export: green under 7 days, amber from 7 through exactly 14 days (or if no export is recorded), and red after 14 days. When a backup is due, use the adjacent **Export now** button for a one-tap download. Settings > **Data & Backups** shows the last backup date and age, plus a highlighted reminder with its own **Export now** button while a backup is due. The date marks when the download was requested, not proof it was saved. Restores keep the date recorded in the backup; restoring an older file without that date or loading sample data returns the reminder to **Never backed up**.
 
 ## Colours
 
@@ -34,10 +34,14 @@ Buttons, inputs, filter pills and colour swatches are sized for fingers (about 4
 
 Tapping a day opens a sheet where **Planned Garments** are grouped into collapsible category sections, each showing how many items are picked. Rows match the Garments list (icon, colour dot, name, colour and type). Use **+ Expand** / **− Collapse**, or the search box to filter by name, colour or type. Picked items appear as chips at the top; tap a chip to remove it. When reopening a planned day, only the sections containing picked items are expanded. Clear / Cancel / Save Plan stay pinned at the bottom of the sheet. On the Planner itself, each planned item uses the same row (icon, colour dot, name, colour, type) with a **Log** button, or a green ✓ once worn.
 
-Tapping a day in the current or next week shows the rotation list for that date. Each garment card has a **+ Plan** button to add it to that day's plan in one tap; it changes to **✓ Planned** (tap again to remove). The banner shows how many items are planned. Items already planned for a different day (today or later) are left out of the list so it only suggests garments that are still free; the banner shows how many were hidden.
+Tapping a day in the current or next week shows the rotation list for that date. Each garment card has a **+ Plan** button to add it to that day's plan in one tap; it changes to **✓ Planned** (tap again to remove). The banner shows how many items are planned. Items already planned for a different day (today or later) are left out of the list so it only suggests garments that are still free; the banner shows how many were hidden. In the Plan Day sheet, selecting an item that is planned for another upcoming day or was worn in the prior 7 days shows a warning and asks for confirmation; you can choose to keep it planned anyway.
 
 Opening the original HTML file directly still works, but browsers do not install PWAs from `file:` URLs and the hosted app cannot read data saved there. Use an HTTP localhost server for desktop testing or an HTTPS URL for phone installation.
 
 ## Stats: Wears by Event
 
-The Stats tab opens with **Wears by Event**. Tap an event letter to list every garment worn for that event, using the same row as the Planner (icon, colour dot, name, colour, type). Each row shows its rank, the number of wears for that event and the last date worn ("No date" for wears that come only from the starting event sequence). Use **Order** to switch between Most worn, Recently worn and Longest ago.
+The Stats tab opens with **Wears by Event**. Tap an event letter to list every garment worn for that event, using the same row as the Planner (icon, colour dot, name, colour, type). Each row shows its rank, the number of wears for that event and the last date worn ("No date" for wears that come only from the starting event sequence). Use **Order** to switch between Most worn, Recently worn and Longest ago. The **Period** selector at the top of Stats applies to every card (event list, event breakdown bars, **Garment Wear Counts**, group balance and category averages): All time, Last 30 days or This year. **Garment Wear Counts** ranks every garment by wears in the period (Most or Least worn) with per-event letter badges, so you can compare items side by side. Date-limited views count dated wear logs only; All time also includes starting event sequences. Versatility remains an all-time summary.
+
+## Event letters on wear logs
+
+Every wear can record its event letter, so the W/K/G/D counts on garment cards (and Stats) go up when you log it. Tapping **Log** on a planned item opens the Log Garment Wear sheet with the garment, date and that day's event letters already ticked; pick or change the letter, then save. A wear can still be saved without a letter (for example a quick **+Wear**); it is logged by date only and doesn't add to the letter counts. In a garment's **Log** history, each entry shows its letters as buttons: tap a letter to add or remove it. Entries with no event are highlighted with "No event" so you can add one later, and the per-event totals are shown at the top.
