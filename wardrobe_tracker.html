@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.9.8)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.9.9)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -223,6 +223,16 @@
     .plan-done { color: var(--success); font-weight: 800; font-size: 1.1rem; min-width: 44px; text-align: center; }
     .plan-toggle { border-color: var(--warn); color: var(--warn); }
     .plan-toggle.on { background: var(--warn); border-color: var(--warn); color: #0B0F17; font-weight: 800; }
+    .ev-pick { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; }
+    .ev-pick.on { border-color: var(--ev); background: color-mix(in srgb, var(--ev) 22%, transparent); font-weight: 800; }
+    .ev-stat-tools { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; }
+    .ev-stat-tools label { font-size: 0.76rem; font-weight: 700; color: var(--muted); }
+    .ev-stat-tools select { flex: 1; }
+    .ev-stat-summary { font-size: 0.76rem; color: var(--muted); margin-bottom: 8px; }
+    .ev-stat-list { display: flex; flex-direction: column; gap: 6px; }
+    .ev-rank { min-width: 20px; text-align: center; font-weight: 800; font-size: 0.78rem; color: var(--muted); }
+    .ev-stat-num { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.68rem; color: var(--muted); min-width: 44px; }
+    .ev-stat-num strong { font-size: 0.95rem; }
     .worn-row { display: flex; justify-content: space-between; align-items: center; background: var(--surface-alt); border: 1px solid var(--border); padding: 4px 7px; border-radius: 5px; font-size: 0.75rem; gap: 6px; }
     .selected-banner {
       background: var(--primary-soft); border: 1px solid rgba(56,189,248,0.4); color: var(--text);
@@ -341,7 +351,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.8</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.9</span></div>
       <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
         <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
         <span id="headerBackupText">Never backed up</span>
@@ -404,6 +414,20 @@
 
     <!-- TAB 3: STATS -->
     <section id="tab-stats" class="tab-pane">
+      <div class="stat-card">
+        <h3>Wears by Event</h3>
+        <div id="statsEventPicker" class="chip-grid" role="group" aria-label="Choose event"></div>
+        <div class="ev-stat-tools">
+          <label for="statsEventSort">Order</label>
+          <select id="statsEventSort" onchange="statsEventSort=this.value;renderEventWearList();">
+            <option value="most">Most worn</option>
+            <option value="recent">Recently worn</option>
+            <option value="oldest">Longest ago</option>
+          </select>
+        </div>
+        <div id="statsEventSummary" class="ev-stat-summary"></div>
+        <div id="statsEventList" class="ev-stat-list"></div>
+      </div>
       <div class="stat-card">
         <h3>Event Type Breakdown</h3>
         <div id="statsEventBars"></div>
@@ -1114,7 +1138,46 @@
   }
 
   // --- Tab 3: Stats ---
+  let statsEventCode = null;
+  let statsEventSort = "most";
+  function renderEventWearList() {
+    const picker = document.getElementById("statsEventPicker");
+    if (!db.events.some(e => e.code === statsEventCode)) statsEventCode = db.events.length ? db.events[0].code : null;
+    picker.innerHTML = db.events.map(ev => {
+      const on = ev.code === statsEventCode;
+      return `<button type="button" class="ev-pick${on ? " on" : ""}" data-ev-code="${escapeHtml(ev.code)}" aria-pressed="${on}" style="--ev:${escapeHtml(ev.color)}"><span class="badge" style="background:${escapeHtml(ev.color)}">${escapeHtml(ev.code)}</span>${escapeHtml(ev.label)}</button>`;
+    }).join("");
+    document.getElementById("statsEventSort").value = statsEventSort;
+    const list = document.getElementById("statsEventList"); const summary = document.getElementById("statsEventSummary");
+    if (!statsEventCode) { summary.textContent = "Add events in Settings to see this breakdown."; list.innerHTML = ""; return; }
+    const ev = getEventObj(statsEventCode);
+    const rows = db.garments.map(g => {
+      const dates = (g.wearHistory || []).filter(w => (w.events || []).includes(ev.code)).map(w => w.date).sort();
+      return { g, count: getEventCount(g, [ev.code]), last: dates.length ? dates[dates.length - 1] : null };
+    }).filter(r => r.count > 0);
+    const byName = (a, b) => a.g.name.localeCompare(b.g.name);
+    const byDate = (a, b) => (a.last || "").localeCompare(b.last || "");
+    const sorters = {
+      most: (a, b) => b.count - a.count || -byDate(a, b) || byName(a, b),
+      recent: (a, b) => -byDate(a, b) || b.count - a.count || byName(a, b),
+      oldest: (a, b) => byDate(a, b) || a.count - b.count || byName(a, b)
+    };
+    rows.sort(sorters[statsEventSort] || sorters.most);
+    const total = rows.reduce((s, r) => s + r.count, 0);
+    const unworn = db.garments.length - rows.length;
+    summary.innerHTML = `<strong>[${escapeHtml(ev.code)}] ${escapeHtml(ev.label)}</strong> · ${total} wear${total === 1 ? "" : "s"} across ${rows.length} item${rows.length === 1 ? "" : "s"}${unworn ? ` · ${unworn} not yet worn` : ""}`;
+    list.innerHTML = rows.length ? rows.map((r, i) => `<div class="plan-g-row ev-stat-row">
+        <span class="ev-rank">${i + 1}</span>
+        ${garmentIdentHtml(r.g)}
+        <span class="ev-stat-num"><strong style="color:${escapeHtml(ev.color)}">×${r.count}</strong><span>${r.last ? escapeHtml(r.last.slice(5)) : "No date"}</span></span>
+      </div>`).join("") : `<div class="plan-empty">Nothing worn for this event yet.</div>`;
+  }
+  document.getElementById("statsEventPicker").addEventListener("click", e => {
+    const btn = e.target.closest("[data-ev-code]"); if (!btn) return;
+    statsEventCode = btn.dataset.evCode; renderEventWearList();
+  });
   function renderStats() {
+    renderEventWearList();
     const counts = db.events.map(ev => ({ ev, total: db.garments.reduce((s, g) => s + getEventCount(g, [ev.code]), 0) }));
     const grand = counts.reduce((s, x) => s + x.total, 0) || 1;
     document.getElementById("statsEventBars").innerHTML = counts.map(({ ev, total }) => {

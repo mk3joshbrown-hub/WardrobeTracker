@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.9.8)
+# Wardrobe Tracker PWA (v1.9.9)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -37,3 +37,7 @@ Tapping a day opens a sheet where **Planned Garments** are grouped into collapsi
 Tapping a day in the current or next week shows the rotation list for that date. Each garment card has a **+ Plan** button to add it to that day's plan in one tap; it changes to **✓ Planned** (tap again to remove). The banner shows how many items are planned.
 
 Opening the original HTML file directly still works, but browsers do not install PWAs from `file:` URLs and the hosted app cannot read data saved there. Use an HTTP localhost server for desktop testing or an HTTPS URL for phone installation.
+
+## Stats: Wears by Event
+
+The Stats tab opens with **Wears by Event**. Tap an event letter to list every garment worn for that event, using the same row as the Planner (icon, colour dot, name, colour, type). Each row shows its rank, the number of wears for that event and the last date worn ("No date" for wears that come only from the starting event sequence). Use **Order** to switch between Most worn, Recently worn and Longest ago.
