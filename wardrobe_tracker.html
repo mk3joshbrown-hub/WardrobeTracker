@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.9.2)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.9.4)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -240,6 +240,10 @@
     .set-sub { font-size: 0.74rem; color: var(--muted); margin: 0 0 8px 0; }
     .ref-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
     .ref-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 7px; font-size: 0.8rem; gap: 6px; }
+    .colour-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 6px; margin-top: 8px; }
+    .colour-swatch { aspect-ratio: 1; min-height: 30px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.3); }
+    .colour-swatch[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
+    .colour-hint { font-size: 0.68rem; color: var(--muted); margin-top: 4px; }
     .inline-form { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
     .svg-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
     .svg-tile {
@@ -284,6 +288,29 @@
     .plan-g-list { max-height: 170px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 5px; display: flex; flex-direction: column; gap: 4px; background: var(--bg); }
     .plan-g-opt { display: flex; justify-content: space-between; align-items: center; padding: 5px 7px; border-radius: 6px; background: var(--surface); font-size: 0.78rem; cursor: pointer; }
     .hist-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--border); font-size: 0.8rem; gap: 6px; }
+
+    /* Finger-sized touch targets (kept last so they win over the compact component styles above) */
+    input:not([type="checkbox"]):not([type="radio"]), select { min-height: 44px; }
+    input[type="color"] { min-width: 48px; }
+    button { min-height: 44px; }
+    button[hidden] { display: none; }
+    .backup-reminder { min-height: 36px; padding: 4px 10px; font-size: 0.74rem; }
+    .app-header button.primary { white-space: nowrap; flex-shrink: 0; }
+    button.xs { min-height: 40px; min-width: 40px; padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; }
+    button.sm { padding: 8px 14px; font-size: 0.86rem; }
+    .seg-btn { min-height: 38px; padding: 6px 14px; font-size: 0.8rem; }
+    .g-pill { min-height: 40px; padding: 6px 14px; font-size: 0.8rem; }
+    .nav-btn { min-height: 52px; }
+    .ev-chip { min-height: 44px; padding: 8px 12px; }
+    .ev-chip input[type="checkbox"], .plan-g-opt input[type="checkbox"] { width: 20px; height: 20px; vertical-align: middle; }
+    .plan-g-opt { min-height: 44px; }
+    .colour-palette { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 8px; }
+    .colour-swatch { min-height: 38px; }
+    .g-bot { flex-wrap: wrap; row-gap: 6px; }
+    .card-btns { gap: 6px; margin-left: auto; }
+    .ref-row { min-height: 52px; }
+    .ref-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .ref-row.editing { border-color: var(--primary); background: var(--primary-soft); }
   </style>
 </head>
 <body>
@@ -292,7 +319,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.2</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.4</span></div>
       <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
         <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
         <span id="headerBackupText">Never backed up</span>
@@ -387,9 +414,10 @@
         <h3>Category Groups</h3>
         <div class="inline-form">
           <input type="text" id="newGroupName" placeholder="Group name" style="flex:1;" />
-          <input type="color" id="newGroupColor" value="#38BDF8" style="width:38px; height:32px; padding:2px;" />
+          <input type="color" id="newGroupColor" value="#38BDF8" aria-label="Custom group colour" title="Custom colour" style="padding:2px;" />
           <button class="primary sm" onclick="addCategoryGroup()">Add</button>
         </div>
+        <div class="colour-palette" data-colour-input="newGroupColor" role="group" aria-label="Preset group colours"></div>
         <div id="groupRefList" class="ref-list"></div>
       </div>
 
@@ -408,11 +436,14 @@
       <div class="set-card">
         <h3>Event Letters</h3>
         <div class="inline-form">
-          <input type="text" id="newEvCode" placeholder="Code" maxlength="2" style="width:60px;" />
-          <input type="text" id="newEvLabel" placeholder="Event label" style="flex:1;" />
-          <input type="color" id="newEvColor" value="#38BDF8" style="width:38px; height:32px; padding:2px;" />
-          <button class="primary sm" onclick="addEventCode()">Add</button>
+          <input type="text" id="newEvCode" placeholder="Letter" maxlength="1" aria-label="Event letter" autocapitalize="characters" style="width:64px;" />
+          <input type="text" id="newEvLabel" placeholder="Event label" aria-label="Event label" style="flex:1; min-width:120px;" />
+          <input type="color" id="newEvColor" value="#38BDF8" aria-label="Custom event colour" title="Custom colour" style="padding:2px;" />
+          <button type="button" class="primary sm" id="eventSaveBtn" onclick="saveEventCode()">Add</button>
+          <button type="button" class="sm" id="eventCancelBtn" onclick="cancelEventEdit()" hidden>Cancel</button>
         </div>
+        <div class="colour-palette" data-colour-input="newEvColor" role="group" aria-label="Preset event colours"></div>
+        <div class="colour-hint" id="eventFormStatus" role="status" aria-live="polite">Pick a preset or tap the colour box for any colour. Tap Edit on an event to change its letter, label or colour.</div>
         <div id="eventRefList" class="ref-list"></div>
       </div>
 
@@ -497,7 +528,12 @@
     <div class="f-group"><label>Item Name</label><input type="text" id="gNameInput" required placeholder="e.g., NavyBoxerBrief" /></div>
     <div style="display:flex; gap:8px;">
       <div class="f-group" style="flex:2;"><label>Colour Name</label><input type="text" id="gColourInput" required placeholder="e.g., Navy" /></div>
-      <div class="f-group" style="flex:1;"><label>Swatch</label><input type="color" id="gHexInput" value="#1e3a8a" style="height:34px; padding:2px;" oninput="updateGarmentModalPreview()" /></div>
+      <div class="f-group" style="flex:1;"><label for="gHexInput">Custom</label><input type="color" id="gHexInput" value="#1e3a8a" title="Custom colour" style="padding:2px;" oninput="updateGarmentModalPreview()" /></div>
+    </div>
+    <div class="f-group">
+      <label>Preset Colours</label>
+      <div class="colour-palette" data-colour-input="gHexInput" data-name-input="gColourInput" role="group" aria-label="Preset garment colours"></div>
+      <div class="colour-hint">A preset also fills in Colour Name if it's blank or still a preset name.</div>
     </div>
     <div class="f-group"><label>Event Sequence (e.g., WKGKG or G,W,k,g²)</label><input type="text" id="gSeqInput" placeholder="WKG²" /></div>
     <div style="display:flex; gap:8px;">
@@ -1020,6 +1056,9 @@
   }
 
   // --- Tab 4: Settings ---
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+  }
   function renderSettings() {
     document.getElementById("settingsVerBadge").textContent = "v" + db.currentVersion;
     document.getElementById("typeRefList").innerHTML = db.garmentTypes.map(t => {
@@ -1033,7 +1072,11 @@
     document.getElementById("groupRefList").innerHTML = db.categoryGroups.map(g => `<div class="ref-row"><span><span class="dot" style="background:${g.color};margin-right:6px;"></span><strong>${g.name}</strong></span><button class="xs danger" onclick="deleteCategoryGroup('${g.id}')">Del</button></div>`).join("");
     document.getElementById("newCatGroup").innerHTML = db.categoryGroups.map(g => `<option value="${g.id}">${g.name}</option>`).join("");
     document.getElementById("catRefList").innerHTML = db.categories.map(c => `<div class="ref-row"><span><strong>${c.name}</strong></span><button class="xs danger" onclick="deleteCategory('${c.id}')">Del</button></div>`).join("");
-    document.getElementById("eventRefList").innerHTML = db.events.map(e => `<div class="ref-row"><span><span class="badge" style="background:${e.color}">${e.code}</span> <strong>${e.label}</strong></span><button class="xs danger" onclick="deleteEventCode('${e.code}')">Del</button></div>`).join("");
+    document.getElementById("eventRefList").innerHTML = db.events.map(e => {
+      const code = escapeHtml(e.code), editing = e.code === editingEventCode;
+      return `<div class="ref-row${editing ? " editing" : ""}"><span><span class="badge" style="background:${escapeHtml(e.color)}">${code}</span> <strong>${escapeHtml(e.label)}</strong></span><span class="ref-actions"><button type="button" class="xs" onclick="editEventCode('${code}')" aria-label="Edit event ${code}"${editing ? ' aria-pressed="true"' : ""}>${editing ? "Editing" : "Edit"}</button><button type="button" class="xs danger" onclick="deleteEventCode('${code}')" aria-label="Delete event ${code}">Del</button></span></div>`;
+    }).join("");
+    syncColourPalettes();
     document.getElementById("versionLogList").innerHTML = (db.versionLog || []).map(v => `<div class="ref-row" style="flex-direction:column;align-items:flex-start;"><div><span class="ver-badge">v${v.version}</span> <span style="font-size:0.7rem;color:var(--muted);">${v.date}</span></div><div style="font-size:0.74rem;">${v.comment}</div></div>`).join("");
     document.getElementById("bulkDefaultCat").innerHTML = db.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
     document.getElementById("bulkDefaultType").innerHTML = db.garmentTypes.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
@@ -1105,7 +1148,7 @@
       document.getElementById("gTintMode").value = "inherit"; document.getElementById("gCustomSvg").value = "";
       document.getElementById("deleteGarmentBtn").style.display = "none";
     }
-    onGarmentSvgModeChange(); document.getElementById("garmentModal").showModal();
+    onGarmentSvgModeChange(); syncColourPalettes(); document.getElementById("garmentModal").showModal();
   }
   function onGarmentSvgModeChange() {
     const m = document.getElementById("gSvgMode").value;
@@ -1206,8 +1249,72 @@
   function deleteCategoryGroup(id) { if (db.categoryGroups.length <= 1) return; db.categoryGroups = db.categoryGroups.filter(g => g.id !== id); persist(); renderSettings(); }
   function addCategory() { const n = document.getElementById("newCatName").value.trim(); if (!n) return; db.categories.push({ id: "cat-" + Date.now(), name: n, groupId: document.getElementById("newCatGroup").value }); document.getElementById("newCatName").value = ""; persist(); renderSettings(); }
   function deleteCategory(id) { if (db.categories.length <= 1) return; db.categories = db.categories.filter(c => c.id !== id); persist(); renderSettings(); }
-  function addEventCode() { const c = document.getElementById("newEvCode").value.trim(); const l = document.getElementById("newEvLabel").value.trim(); if (!c || !l) return; db.events = db.events.filter(e => e.code !== c); db.events.push({ code: c, label: l, color: document.getElementById("newEvColor").value }); persist(); renderSettings(); }
-  function deleteEventCode(c) { db.events = db.events.filter(e => e.code !== c); persist(); renderSettings(); }
+  let editingEventCode = null;
+  function setEventFormStatus(message, isError = false) {
+    const status = document.getElementById("eventFormStatus");
+    status.textContent = message;
+    status.style.color = isError ? "var(--danger)" : "";
+  }
+  function resetEventForm() {
+    editingEventCode = null;
+    document.getElementById("newEvCode").value = "";
+    document.getElementById("newEvLabel").value = "";
+    document.getElementById("eventSaveBtn").textContent = "Add";
+    document.getElementById("eventCancelBtn").hidden = true;
+  }
+  function renameEventReferences(oldCode, newCode) {
+    const swap = list => (list || []).map(c => c === oldCode ? newCode : c);
+    db.garments.forEach(g => {
+      if (g.eventSequence) g.eventSequence = g.eventSequence.replace(/[A-Za-z]/g, ch => ch === oldCode ? newCode : ch);
+      (g.wearHistory || []).forEach(w => { w.events = swap(w.events); });
+    });
+    db.plannedDays.forEach(p => { p.events = swap(p.events); });
+  }
+  function saveEventCode() {
+    const code = document.getElementById("newEvCode").value.trim().toUpperCase();
+    const label = document.getElementById("newEvLabel").value.trim();
+    const color = document.getElementById("newEvColor").value;
+    if (!/^[A-Z]$/.test(code)) return setEventFormStatus("Enter a single letter (A–Z) for the event.", true);
+    if (!label) return setEventFormStatus("Enter a label for the event.", true);
+    const clash = db.events.find(e => e.code === code && e.code !== editingEventCode);
+    if (clash) return setEventFormStatus(`Letter ${code} is already used by "${clash.label}". Pick another letter or edit that event.`, true);
+    if (editingEventCode) {
+      const ev = db.events.find(e => e.code === editingEventCode);
+      if (!ev) { resetEventForm(); return setEventFormStatus("That event no longer exists.", true); }
+      if (code !== editingEventCode) renameEventReferences(editingEventCode, code);
+      Object.assign(ev, { code, label, color });
+      setEventFormStatus(`Updated ${code} – ${label}.`);
+    } else {
+      db.events.push({ code, label, color });
+      setEventFormStatus(`Added ${code} – ${label}.`);
+    }
+    resetEventForm();
+    persist(); renderSettings(); renderGarments();
+  }
+  function editEventCode(code) {
+    const ev = db.events.find(e => e.code === code); if (!ev) return;
+    editingEventCode = ev.code;
+    document.getElementById("newEvCode").value = ev.code;
+    document.getElementById("newEvLabel").value = ev.label;
+    document.getElementById("newEvColor").value = ev.color;
+    document.getElementById("eventSaveBtn").textContent = "Update";
+    document.getElementById("eventCancelBtn").hidden = false;
+    setEventFormStatus(`Editing ${ev.code}. Change the letter, label or colour, then tap Update. A new letter is also applied to garment sequences, wear logs and plans.`);
+    renderSettings();
+    document.getElementById("newEvCode").scrollIntoView({ block: "center", behavior: "smooth" });
+    document.getElementById("newEvLabel").focus({ preventScroll: true });
+  }
+  function cancelEventEdit() {
+    resetEventForm();
+    setEventFormStatus("Edit cancelled.");
+    renderSettings();
+  }
+  function deleteEventCode(c) {
+    if (!confirm(`Delete event ${c}? Existing logs keep the letter but it will show in grey.`)) return;
+    db.events = db.events.filter(e => e.code !== c);
+    if (editingEventCode === c) resetEventForm();
+    persist(); renderSettings();
+  }
   function incrementVersionLog() {
     const comment = document.getElementById("verLogComment").value.trim(); if (!comment) return;
     let [maj, min, pat] = db.currentVersion.split(".").map(Number);
@@ -1327,6 +1434,38 @@
     renderSettings();
     showBackupFeedback("Sample data loaded.", "success");
   }
+
+  // --- Colour Palette ---
+  const COLOUR_PALETTE = [
+    ["Black", "#000000"], ["Charcoal", "#36454F"], ["Slate", "#475569"], ["Grey", "#808080"], ["Silver", "#C0C0C0"], ["White", "#FFFFFF"], ["Ivory", "#FFFFF0"], ["Cream", "#F5F0E1"],
+    ["Beige", "#D8C8A8"], ["Khaki", "#C3B091"], ["Tan", "#D2B48C"], ["Camel", "#C19A6B"], ["Brown", "#7B4B2A"], ["Chocolate", "#4E2A1E"],
+    ["Burgundy", "#800020"], ["Maroon", "#5C1A1B"], ["Red", "#DC2626"], ["Coral", "#FF7F50"], ["Pink", "#F472B6"], ["Blush", "#F4C2C2"],
+    ["Rust", "#B7410E"], ["Orange", "#F97316"], ["Mustard", "#D4A017"], ["Yellow", "#FACC15"],
+    ["Olive", "#556B2F"], ["Forest", "#228B22"], ["Bottle Green", "#006A4E"], ["Emerald", "#10B981"], ["Sage", "#9CAF88"], ["Mint", "#98FF98"],
+    ["Navy", "#1E3A8A"], ["Royal Blue", "#4169E1"], ["Cobalt", "#0047AB"], ["Denim", "#1560BD"], ["Sky Blue", "#87CEEB"], ["Teal", "#0D9488"], ["Turquoise", "#40E0D0"],
+    ["Plum", "#8E4585"], ["Purple", "#7E22CE"], ["Lavender", "#B57EDC"]
+  ];
+  const PALETTE_NAMES = new Set(COLOUR_PALETTE.map(([name]) => name.toLowerCase()));
+  function syncColourPalettes() {
+    document.querySelectorAll(".colour-palette").forEach(palette => {
+      const value = document.getElementById(palette.dataset.colourInput).value.toLowerCase();
+      palette.querySelectorAll(".colour-swatch").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.hex === value)));
+    });
+  }
+  function setupColourPalette(palette) {
+    const input = document.getElementById(palette.dataset.colourInput);
+    const nameInput = palette.dataset.nameInput ? document.getElementById(palette.dataset.nameInput) : null;
+    palette.innerHTML = COLOUR_PALETTE.map(([name, hex]) => `<button type="button" class="colour-swatch" style="background:${hex}" data-hex="${hex.toLowerCase()}" data-name="${name}" title="${name}" aria-label="${name}" aria-pressed="false"></button>`).join("");
+    palette.addEventListener("click", e => {
+      const swatch = e.target.closest(".colour-swatch"); if (!swatch) return;
+      input.value = swatch.dataset.hex;
+      if (nameInput && (!nameInput.value.trim() || PALETTE_NAMES.has(nameInput.value.trim().toLowerCase()))) nameInput.value = swatch.dataset.name;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    input.addEventListener("input", syncColourPalettes);
+  }
+  document.querySelectorAll(".colour-palette").forEach(setupColourPalette);
+  syncColourPalettes();
 
   renderBackupStatus();
   setInterval(renderBackupStatus, 60000);
