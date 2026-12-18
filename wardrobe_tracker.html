@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.9.4)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.9.6)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -285,8 +285,6 @@
     .f-group input, .f-group select, .f-group textarea { width: 100%; }
     .chip-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .ev-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px; font-size: 0.76rem; cursor: pointer; background: var(--surface-alt); }
-    .plan-g-list { max-height: 170px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 5px; display: flex; flex-direction: column; gap: 4px; background: var(--bg); }
-    .plan-g-opt { display: flex; justify-content: space-between; align-items: center; padding: 5px 7px; border-radius: 6px; background: var(--surface); font-size: 0.78rem; cursor: pointer; }
     .hist-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--border); font-size: 0.8rem; gap: 6px; }
 
     /* Finger-sized touch targets (kept last so they win over the compact component styles above) */
@@ -302,8 +300,7 @@
     .g-pill { min-height: 40px; padding: 6px 14px; font-size: 0.8rem; }
     .nav-btn { min-height: 52px; }
     .ev-chip { min-height: 44px; padding: 8px 12px; }
-    .ev-chip input[type="checkbox"], .plan-g-opt input[type="checkbox"] { width: 20px; height: 20px; vertical-align: middle; }
-    .plan-g-opt { min-height: 44px; }
+    .ev-chip input[type="checkbox"] { width: 20px; height: 20px; vertical-align: middle; }
     .colour-palette { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 8px; }
     .colour-swatch { min-height: 38px; }
     .g-bot { flex-wrap: wrap; row-gap: 6px; }
@@ -311,6 +308,27 @@
     .ref-row { min-height: 52px; }
     .ref-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .ref-row.editing { border-color: var(--primary); background: var(--primary-soft); }
+    .resort-notice { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; padding: 6px 10px; border: 1px dashed var(--primary); border-radius: 8px; background: var(--primary-soft); font-size: 0.76rem; }
+    .resort-notice[hidden] { display: none; }
+
+    /* Plan Day sheet */
+    .plan-g-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .plan-g-head label { margin: 0; }
+    .plan-g-tools { display: flex; gap: 6px; flex-shrink: 0; }
+    .plan-count { font-size: 0.7rem; font-weight: 700; color: var(--muted); background: var(--surface-alt); border: 1px solid var(--border); padding: 1px 7px; border-radius: 999px; }
+    .plan-count.on { color: var(--primary-text); background: var(--primary); border-color: var(--primary); }
+    .plan-selected { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .plan-selected:empty { display: none; }
+    .plan-chip { min-height: 36px; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; gap: 6px; border-color: var(--primary); background: var(--primary-soft); }
+    .plan-g-sections { margin-top: 8px; display: flex; flex-direction: column; }
+    .plan-cat-header { width: 100%; min-height: 48px; font: inherit; text-align: left; color: var(--text); }
+    .plan-g-sections .plan-g-item { display: flex; margin: 0; font-size: 0.82rem; font-weight: 400; color: var(--text); align-items: center; gap: 8px; min-height: 52px; padding: 6px 10px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+    .plan-g-sections .plan-g-item.selected { border-color: var(--primary); background: var(--primary-soft); }
+    .plan-g-sections .plan-g-item input[type="checkbox"] { width: 22px; min-height: 0; margin: 0; height: 22px; flex-shrink: 0; accent-color: var(--primary); }
+    .plan-g-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .plan-g-colour { font-size: 0.7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .plan-empty { padding: 12px; text-align: center; color: var(--muted); font-size: 0.8rem; }
+    .sheet-actions { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-between; gap: 8px; margin: 12px -16px calc(-16px - env(safe-area-inset-bottom, 0px)); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--border); z-index: 2; }
   </style>
 </head>
 <body>
@@ -319,7 +337,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.4</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.6</span></div>
       <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
         <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
         <span id="headerBackupText">Never backed up</span>
@@ -359,6 +377,10 @@
         </div>
       </div>
 
+      <div id="resortNotice" class="resort-notice" role="status" hidden>
+        <span>List order kept while you update items.</span>
+        <button type="button" class="xs primary" onclick="resortGarments()">Re-sort now</button>
+      </div>
       <div id="garmentListContainer"></div>
     </section>
 
@@ -623,13 +645,21 @@
   <div class="sheet-head"><h3 id="planModalTitle">Plan Day</h3><button class="xs ghost" onclick="this.closest('dialog').close()">✕</button></div>
   <form onsubmit="saveDayPlan(event)">
     <input type="hidden" id="planDateInput" />
-    <div class="f-group"><label>Note (e.g., Theatre)</label><input type="text" id="planNoteInput" placeholder="Event note" /></div>
+    <div class="f-group"><label for="planNoteInput">Note (e.g., Theatre)</label><input type="text" id="planNoteInput" placeholder="Event note" /></div>
     <div class="f-group"><label>Event Tags</label><div id="planEventChips" class="chip-grid"></div></div>
     <div class="f-group">
-      <label>Planned Garments</label>
-      <div id="planGarmentChecklist" class="plan-g-list"></div>
+      <div class="plan-g-head">
+        <label for="planGarmentSearch">Planned Garments <span id="planSelectedCount" class="plan-count">0 selected</span></label>
+        <div class="plan-g-tools">
+          <button type="button" class="xs" onclick="setPlanSectionsCollapsed(false)">+ Expand</button>
+          <button type="button" class="xs" onclick="setPlanSectionsCollapsed(true)">− Collapse</button>
+        </div>
+      </div>
+      <div id="planSelectedChips" class="plan-selected"></div>
+      <input type="search" id="planGarmentSearch" aria-label="Search garments to plan" placeholder="Search name, colour or type..." oninput="renderPlanGarmentChecklist()" autocomplete="off" />
+      <div id="planGarmentChecklist" class="plan-g-sections"></div>
     </div>
-    <div style="display:flex; justify-content:space-between; margin-top:12px;">
+    <div class="sheet-actions">
       <button type="button" class="sm danger" onclick="clearDayPlan()">Clear</button>
       <div style="display:flex; gap:8px;">
         <button type="button" class="sm" onclick="this.closest('dialog').close()">Cancel</button>
@@ -774,6 +804,24 @@
     };
   }
 
+  function makeId(prefix) {
+    const unique = window.crypto && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    return `${prefix}-${unique}`;
+  }
+  // Older bulk imports could create the same id twice, which made Edit open the wrong item.
+  function repairDuplicateIds(data) {
+    ["garments", "garmentTypes", "categoryGroups", "categories"].forEach(key => {
+      const prefix = { garments: "g", garmentTypes: "t", categoryGroups: "cg", categories: "cat" }[key];
+      const seen = new Set();
+      data[key].forEach(item => {
+        if (!item.id || seen.has(item.id)) item.id = makeId(prefix);
+        seen.add(item.id);
+      });
+    });
+    return data;
+  }
   function parseBackup(text) {
     const data = JSON.parse(text);
     const requiredLists = ["events", "garmentTypes", "categoryGroups", "categories", "garments"];
@@ -784,15 +832,16 @@
       throw new Error("Not a compatible wardrobe backup.");
     }
     const timestamp = typeof data.lastBackupAt === "string" ? Date.parse(data.lastBackupAt) : NaN;
-    return {
+    return repairDuplicateIds({
       plannedDays: [],
       versionLog: [],
       ...data,
       lastBackupAt: Number.isFinite(timestamp) && timestamp <= Date.now() ? data.lastBackupAt : null
-    };
+    });
   }
   const savedWardrobe = localStorage.getItem("wardrobe_oled_v19");
   let db = savedWardrobe === null ? createSampleData() : parseBackup(savedWardrobe);
+  if (savedWardrobe !== null) persist();
   function persist(data = db) { localStorage.setItem("wardrobe_oled_v19", JSON.stringify(data)); }
 
   // --- UI State ---
@@ -802,6 +851,20 @@
   let activeEventSort = "NONE";
   let selectedCalendarDate = null;
   let collapsedCategories = {};
+  // After an in-place update the garment list keeps its on-screen order, so cards don't
+  // jump under the user's finger. It re-sorts when filters/sort change or on "Re-sort now".
+  let lastGarmentOrder = [];
+  let frozenGarmentOrder = null;
+  let frozenFilterKey = null;
+  function currentGarmentFilterKey() {
+    return [activeGroupFilter, document.getElementById("categoryFilter").value, document.getElementById("searchInput").value.trim().toLowerCase(), activeEventSort].join("|");
+  }
+  function freezeGarmentOrder() {
+    if (frozenGarmentOrder || !lastGarmentOrder.length) return;
+    frozenGarmentOrder = [...lastGarmentOrder];
+    frozenFilterKey = currentGarmentFilterKey();
+  }
+  function resortGarments() { frozenGarmentOrder = null; frozenFilterKey = null; renderGarments(); }
   let collapsedWeeks = { 0: true, 1: false, 2: false };
   let tempPlanGarmentIds = [];
   let selectedTypeSvgKey = "bbf-f";
@@ -877,7 +940,7 @@
     document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
     document.getElementById(`tab-${name}`).classList.add("active");
     document.getElementById(`nav-${name}`).classList.add("active");
-    if (name === "garments") renderGarments();
+    if (name === "garments") { frozenGarmentOrder = null; renderGarments(); }
     if (name === "planner") renderPlanner();
     if (name === "stats") renderStats();
     if (name === "settings") renderSettings();
@@ -915,7 +978,17 @@
       if (!q) return true;
       return g.name.toLowerCase().includes(q) || g.colour.toLowerCase().includes(q) || (g.eventSequence || "").toLowerCase().includes(q);
     });
-    const sorted = sortGarmentsByRotation(filtered, targetEvs);
+    const naturalOrder = sortGarmentsByRotation(filtered, targetEvs);
+    if (frozenGarmentOrder && frozenFilterKey !== currentGarmentFilterKey()) { frozenGarmentOrder = null; frozenFilterKey = null; }
+    let sorted = naturalOrder;
+    if (frozenGarmentOrder) {
+      const pos = new Map(frozenGarmentOrder.map((id, i) => [id, i]));
+      // New items (not in the frozen order) go first so they're easy to spot.
+      sorted = [...naturalOrder].sort((a, b) => (pos.has(a.id) ? pos.get(a.id) : -1) - (pos.has(b.id) ? pos.get(b.id) : -1));
+    }
+    lastGarmentOrder = sorted.map(g => g.id);
+    const orderDiffers = sorted.some((g, i) => g !== naturalOrder[i]);
+    document.getElementById("resortNotice").hidden = !orderDiffers;
     const cont = document.getElementById("garmentListContainer");
     if (!sorted.length) { cont.innerHTML = `<div class="set-card" style="text-align:center;color:var(--muted);">No garments match filters.</div>`; return; }
     if (viewMode === "flat") { cont.innerHTML = `<div style="display:flex;flex-direction:column;gap:5px;">${sorted.map(g => buildCard(g, targetEvs)).join("")}</div>`; return; }
@@ -1112,7 +1185,7 @@
     const id = document.getElementById("editTypeId").value;
     const payload = { name: document.getElementById("tNameInput").value.trim(), shortName: document.getElementById("tShortInput").value.trim().toUpperCase(), svgKey: selectedTypeSvgKey, useItemColor: document.getElementById("tUseColorCb").checked };
     if (id) { const idx = db.garmentTypes.findIndex(x => x.id === id); if (idx !== -1) db.garmentTypes[idx] = { ...db.garmentTypes[idx], ...payload }; }
-    else db.garmentTypes.push({ id: "t-" + Date.now(), ...payload });
+    else db.garmentTypes.push({ id: makeId("t"), ...payload });
     persist(); document.getElementById("typeModal").close(); renderSettings();
   }
   function deleteCurrentType() {
@@ -1126,7 +1199,7 @@
     document.getElementById("gCategorySelect").innerHTML = db.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
     document.getElementById("gTypeSelect").innerHTML = db.garmentTypes.map(t => `<option value="${t.id}">${t.name} [${t.shortName}]</option>`).join("");
     const g = id ? db.garments.find(x => x.id === id) : null;
-    document.getElementById("garmentModalTitle").textContent = g ? "Edit Garment" : "Add Garment";
+    document.getElementById("garmentModalTitle").textContent = g ? `Edit: ${g.name}` : "Add Garment";
     document.getElementById("editGarmentId").value = g ? g.id : "";
     if (g) {
       document.getElementById("gCategorySelect").value = g.categoryId;
@@ -1178,12 +1251,13 @@
       tintMode: document.getElementById("gTintMode").value
     };
     if (id) { const idx = db.garments.findIndex(x => x.id === id); if (idx !== -1) db.garments[idx] = { ...db.garments[idx], ...payload }; }
-    else db.garments.push({ id: "g-" + Date.now(), ...payload, wearHistory: [] });
+    else db.garments.push({ id: makeId("g"), ...payload, wearHistory: [] });
+    freezeGarmentOrder();
     persist(); document.getElementById("garmentModal").close(); renderGarments();
   }
   function deleteCurrentGarment() {
     const id = document.getElementById("editGarmentId").value;
-    if (!id) return; db.garments = db.garments.filter(g => g.id !== id); persist(); document.getElementById("garmentModal").close(); renderGarments();
+    if (!id) return; freezeGarmentOrder(); db.garments = db.garments.filter(g => g.id !== id); persist(); document.getElementById("garmentModal").close(); renderGarments();
   }
 
   // --- Wear, History, Plan & Ref CRUD ---
@@ -1207,7 +1281,7 @@
     const g = db.garments.find(x => x.id === document.getElementById("wearGarmentSelect").value);
     const date = document.getElementById("wearDateInput").value;
     const events = Array.from(document.querySelectorAll('input[name="wearEvCb"]:checked')).map(c => c.value);
-    if (g) { g.wearHistory.push({ date, events }); persist(); }
+    if (g) { freezeGarmentOrder(); g.wearHistory.push({ date, events }); persist(); }
     document.getElementById("wearModal").close();
     if (activeTab === "garments") renderGarments();
     if (activeTab === "planner") renderPlanner();
@@ -1223,17 +1297,99 @@
   }
   function deleteWearEntry(gid, idx) {
     const g = db.garments.find(x => x.id === gid); if (!g) return;
-    g.wearHistory.splice(idx, 1); persist(); openHistoryModal(gid); renderGarments();
+    freezeGarmentOrder(); g.wearHistory.splice(idx, 1); persist(); openHistoryModal(gid); renderGarments();
   }
   function openPlanModal(iso) {
     document.getElementById("planDateInput").value = iso;
-    document.getElementById("planModalTitle").textContent = `Plan ${iso}`;
+    const planDate = new Date(`${iso}T00:00:00`);
+    document.getElementById("planModalTitle").textContent = `Plan ${planDate.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}`;
     const p = db.plannedDays.find(x => x.date === iso);
     document.getElementById("planNoteInput").value = p ? p.note : "";
     tempPlanGarmentIds = p ? [...(p.plannedGarmentIds || [])] : [];
     document.getElementById("planEventChips").innerHTML = db.events.map(e => `<label class="ev-chip"><input type="checkbox" name="planEvCb" value="${e.code}" ${p && p.events.includes(e.code) ? 'checked' : ''} /><span class="badge" style="background:${e.color}">${e.code}</span>${e.label}</label>`).join("");
-    document.getElementById("planGarmentChecklist").innerHTML = db.garments.map(g => `<label class="plan-g-opt"><span><input type="checkbox" ${tempPlanGarmentIds.includes(g.id) ? 'checked' : ''} onchange="if(this.checked){if(!tempPlanGarmentIds.includes('${g.id}'))tempPlanGarmentIds.push('${g.id}')}else{tempPlanGarmentIds=tempPlanGarmentIds.filter(x=>x!=='${g.id}')}" /> ${g.name}</span><span style="font-size:0.7rem;color:var(--muted);">${g.colour}</span></label>`).join("");
+    document.getElementById("planGarmentSearch").value = "";
+    // Open the sections that already hold planned items; open everything when nothing is planned yet.
+    planCollapsedCats = {};
+    if (tempPlanGarmentIds.length) {
+      db.categories.forEach(c => { planCollapsedCats[c.id] = !db.garments.some(g => getCategoryObj(g.categoryId).id === c.id && tempPlanGarmentIds.includes(g.id)); });
+    }
+    renderPlanGarmentChecklist();
     document.getElementById("planModal").showModal();
+  }
+  let planCollapsedCats = {};
+  function renderPlanGarmentChecklist() {
+    const q = document.getElementById("planGarmentSearch").value.trim().toLowerCase();
+    const matches = g => !q || [g.name, g.colour, getTypeObj(g.typeId).name, getTypeObj(g.typeId).shortName].some(v => String(v || "").toLowerCase().includes(q));
+    const sections = db.categories.map(cat => {
+      const all = db.garments.filter(g => getCategoryObj(g.categoryId).id === cat.id);
+      const items = all.filter(matches);
+      if (!items.length) return "";
+      const grp = getGroupObj(cat.groupId);
+      const picked = all.filter(g => tempPlanGarmentIds.includes(g.id)).length;
+      const collapsed = !q && !!planCollapsedCats[cat.id];
+      const rows = items.map(g => {
+        const on = tempPlanGarmentIds.includes(g.id);
+        return `<label class="plan-g-item${on ? " selected" : ""}">
+          <input type="checkbox" data-garment-id="${escapeHtml(g.id)}" ${on ? "checked" : ""} aria-label="Plan ${escapeHtml(g.name)}" />
+          <div class="g-icon" style="border-left:2px solid ${escapeHtml(grp.color)}">${renderGarmentIconHtml(g)}</div>
+          <span class="swatch" style="background:${escapeHtml(g.colourHex)}"></span>
+          <span class="plan-g-text"><span class="g-name">${escapeHtml(g.name)}</span><span class="plan-g-colour">${escapeHtml(g.colour)}</span></span>
+          <span class="type-pill">${escapeHtml(getTypeObj(g.typeId).shortName)}</span>
+        </label>`;
+      }).join("");
+      return `<div class="cat-section${collapsed ? " collapsed" : ""}">
+        <button type="button" class="cat-header plan-cat-header" data-cat-id="${escapeHtml(cat.id)}" aria-expanded="${!collapsed}">
+          <span class="cat-header-left"><span class="cat-bar" style="background:${escapeHtml(grp.color)}"></span><span class="cat-title">${escapeHtml(cat.name)}</span><span class="group-tag" style="background:${escapeHtml(grp.color)}">${escapeHtml(grp.name)}</span></span>
+          <span style="display:flex;align-items:center;gap:6px;"><span class="plan-count${picked ? " on" : ""}">${picked}/${all.length}</span><span class="chevron">▼</span></span>
+        </button>
+        <div class="cat-body">${rows}</div>
+      </div>`;
+    }).join("");
+    document.getElementById("planGarmentChecklist").innerHTML = sections || `<div class="plan-empty">No garments match "${escapeHtml(q)}".</div>`;
+    renderPlanSelectedSummary();
+  }
+  function renderPlanSelectedSummary() {
+    const picked = tempPlanGarmentIds.map(id => db.garments.find(g => g.id === id)).filter(Boolean);
+    document.getElementById("planSelectedCount").textContent = `${picked.length} selected`;
+    document.getElementById("planSelectedChips").innerHTML = picked.map(g =>
+      `<button type="button" class="plan-chip" data-remove-id="${escapeHtml(g.id)}" aria-label="Remove ${escapeHtml(g.name)} from plan"><span class="swatch" style="background:${escapeHtml(g.colourHex)}"></span>${escapeHtml(g.name)} <span aria-hidden="true">✕</span></button>`).join("");
+  }
+  function togglePlanGarment(id, on) {
+    tempPlanGarmentIds = tempPlanGarmentIds.filter(x => x !== id);
+    if (on) tempPlanGarmentIds.push(id);
+  }
+  function setPlanSectionsCollapsed(collapsed) {
+    db.categories.forEach(c => { planCollapsedCats[c.id] = collapsed; });
+    renderPlanGarmentChecklist();
+  }
+  function setupPlanGarmentChecklist() {
+    const list = document.getElementById("planGarmentChecklist");
+    list.addEventListener("change", e => {
+      const id = e.target.dataset && e.target.dataset.garmentId; if (!id) return;
+      togglePlanGarment(id, e.target.checked);
+      e.target.closest(".plan-g-item").classList.toggle("selected", e.target.checked);
+      const section = e.target.closest(".cat-section");
+      const catId = section.querySelector(".plan-cat-header").dataset.catId;
+      const all = db.garments.filter(g => getCategoryObj(g.categoryId).id === catId);
+      const picked = all.filter(g => tempPlanGarmentIds.includes(g.id)).length;
+      const count = section.querySelector(".plan-count");
+      count.textContent = `${picked}/${all.length}`; count.classList.toggle("on", picked > 0);
+      renderPlanSelectedSummary();
+    });
+    list.addEventListener("click", e => {
+      const header = e.target.closest(".plan-cat-header"); if (!header) return;
+      const catId = header.dataset.catId;
+      const section = header.closest(".cat-section");
+      const collapsed = !section.classList.contains("collapsed");
+      planCollapsedCats[catId] = collapsed;
+      section.classList.toggle("collapsed", collapsed);
+      header.setAttribute("aria-expanded", String(!collapsed));
+    });
+    document.getElementById("planSelectedChips").addEventListener("click", e => {
+      const chip = e.target.closest("[data-remove-id]"); if (!chip) return;
+      togglePlanGarment(chip.dataset.removeId, false);
+      renderPlanGarmentChecklist();
+    });
   }
   function saveDayPlan(e) {
     e.preventDefault();
@@ -1245,9 +1401,9 @@
     persist(); document.getElementById("planModal").close(); renderPlanner();
   }
   function clearDayPlan() { db.plannedDays = db.plannedDays.filter(p => p.date !== document.getElementById("planDateInput").value); persist(); document.getElementById("planModal").close(); renderPlanner(); }
-  function addCategoryGroup() { const n = document.getElementById("newGroupName").value.trim(); if (!n) return; db.categoryGroups.push({ id: "cg-" + Date.now(), name: n, color: document.getElementById("newGroupColor").value }); document.getElementById("newGroupName").value = ""; persist(); renderSettings(); }
+  function addCategoryGroup() { const n = document.getElementById("newGroupName").value.trim(); if (!n) return; db.categoryGroups.push({ id: makeId("cg"), name: n, color: document.getElementById("newGroupColor").value }); document.getElementById("newGroupName").value = ""; persist(); renderSettings(); }
   function deleteCategoryGroup(id) { if (db.categoryGroups.length <= 1) return; db.categoryGroups = db.categoryGroups.filter(g => g.id !== id); persist(); renderSettings(); }
-  function addCategory() { const n = document.getElementById("newCatName").value.trim(); if (!n) return; db.categories.push({ id: "cat-" + Date.now(), name: n, groupId: document.getElementById("newCatGroup").value }); document.getElementById("newCatName").value = ""; persist(); renderSettings(); }
+  function addCategory() { const n = document.getElementById("newCatName").value.trim(); if (!n) return; db.categories.push({ id: makeId("cat"), name: n, groupId: document.getElementById("newCatGroup").value }); document.getElementById("newCatName").value = ""; persist(); renderSettings(); }
   function deleteCategory(id) { if (db.categories.length <= 1) return; db.categories = db.categories.filter(c => c.id !== id); persist(); renderSettings(); }
   let editingEventCode = null;
   function setEventFormStatus(message, isError = false) {
@@ -1331,7 +1487,7 @@
     const rx = /([^,()]+?)\s*\(([^)]+)\)/g; let m; const created = [];
     while ((m = rx.exec(raw)) !== null) {
       const name = m[1].trim(); const seq = m[2].trim(); if (!name) continue;
-      const g = { id: "g-" + Date.now() + Math.floor(Math.random() * 999), categoryId: catId, typeId, name, colour: "Default", colourHex: "#475569", description: "", eventSequence: seq, svgMode: "type", tintMode: "inherit", wearHistory: [] };
+      const g = { id: makeId("g"), categoryId: catId, typeId, name, colour: "Default", colourHex: "#475569", description: "", eventSequence: seq, svgMode: "type", tintMode: "inherit", wearHistory: [] };
       db.garments.push(g); created.push(g);
     }
     if (!created.length) return;
@@ -1466,6 +1622,7 @@
   }
   document.querySelectorAll(".colour-palette").forEach(setupColourPalette);
   syncColourPalettes();
+  setupPlanGarmentChecklist();
 
   renderBackupStatus();
   setInterval(renderBackupStatus, 60000);

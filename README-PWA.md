@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.9.4)
+# Wardrobe Tracker PWA (v1.9.6)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -22,8 +22,16 @@ Garments, event letters, and category groups offer 40 named preset colours plus 
 
 Tap **Edit** beside an event letter to load it into the form, change its letter, label or colour, then tap **Update** (or **Cancel**). Changing the letter also updates garment event sequences, wear logs and day plans that use it. Event letters are a single A–Z character.
 
+## Stable list while editing
+
+Logging a wear, editing, or deleting an item no longer re-sorts the Garments list under your finger, so the next **Edit** tap opens the item you expect. A "List order kept" bar shows **Re-sort now** when the sort order is out of date; changing a filter, the search, the sort, or switching tabs also re-sorts. New items appear at the top until you re-sort. The edit sheet title shows the item's name. Items with duplicate IDs (possible with older bulk imports) are repaired automatically when the app loads or a backup is restored.
+
 ## Touch-friendly controls
 
 Buttons, inputs, filter pills and colour swatches are sized for fingers (about 40–44px tall). On narrow phones the Edit / Log / +Wear buttons on a garment card wrap onto their own line instead of shrinking.
+
+## Planner: Plan Day sheet
+
+Tapping a day opens a sheet where **Planned Garments** are grouped into collapsible category sections, each showing how many items are picked. Rows match the Garments list (icon, colour dot, name, colour and type). Use **+ Expand** / **− Collapse**, or the search box to filter by name, colour or type. Picked items appear as chips at the top; tap a chip to remove it. When reopening a planned day, only the sections containing picked items are expanded. Clear / Cancel / Save Plan stay pinned at the bottom of the sheet.
 
 Opening the original HTML file directly still works, but browsers do not install PWAs from `file:` URLs and the hosted app cannot read data saved there. Use an HTTP localhost server for desktop testing or an HTTPS URL for phone installation.
