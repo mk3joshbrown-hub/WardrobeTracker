@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Wardrobe" />
+  <meta name="description" content="Track your wardrobe, wear history, and outfit rotation." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" href="./icon-192.png" type="image/png" />
+  <title>Wardrobe &amp; Rotation Tracker (v1.9.2)</title>
+  <style>
+    :root {
+      --bg: #0B0F17;
+      --surface: #131A27;
+      --surface-alt: #1A2333;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --border: #232F46;
+      --primary: #38BDF8;
+      --primary-text: #0B0F17;
+      --primary-soft: rgba(56, 189, 248, 0.14);
+      --danger: #F87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --success: #34D399;
+      --warn: #FBBF24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: #05070B; color: var(--text); display: flex; justify-content: center; min-height: 100vh; }
+
+    /* Mobile App Shell */
+    .phone-shell {
+      width: 100%;
+      max-width: 540px;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Sticky Top App Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(19, 26, 39, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      padding-top: calc(10px + env(safe-area-inset-top, 0px));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .app-title { font-size: 1.02rem; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; color: var(--text); }
+    .ver-badge { font-size: 0.64rem; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
+    .backup-reminder { min-height: 28px; margin-top: 3px; padding: 2px 6px; font-size: 0.7rem; color: var(--warn); }
+    .backup-reminder[data-status="recent"] { color: var(--success); }
+    .backup-reminder[data-status="overdue"] { color: var(--danger); }
+    #backupSettings { scroll-margin-top: calc(90px + env(safe-area-inset-top, 0px)); }
+    .backup-feedback:not(:empty) { margin-top: 8px; }
+    .backup-feedback[data-result="success"] { color: var(--success); }
+    .backup-feedback[data-result="error"] { color: var(--danger); }
+
+    /* Main Scrollable Content */
+    .app-main { flex: 1; padding: 10px 10px calc(84px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Controls & Inputs */
+    input, select, button, textarea {
+      font-size: 0.84rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
+    button { cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 4px; background: var(--surface-alt); color: var(--text); }
+    button.primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+    button.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(248, 113, 113, 0.35); }
+    button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    button.xs { padding: 3px 7px; font-size: 0.72rem; border-radius: 6px; }
+    button.sm { padding: 5px 9px; font-size: 0.78rem; }
+    button:active { transform: scale(0.98); }
+
+    /* Utilization Strip */
+    .util-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; scrollbar-width: none; }
+    .util-strip::-webkit-scrollbar { display: none; }
+    .util-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.73rem;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+
+    /* Search & Filter Panel */
+    .filter-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .filter-row { display: flex; gap: 6px; align-items: center; }
+    .filter-row input[type="text"], .filter-row select { flex: 1; min-width: 0; }
+
+    /* Group Pills */
+    .group-pills { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
+    .group-pills::-webkit-scrollbar { display: none; }
+    .g-pill {
+      font-size: 0.74rem; padding: 4px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-alt); color: var(--muted);
+      white-space: nowrap; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .g-pill.active { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+
+    /* View & Accordion Controls */
+    .view-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.76rem; color: var(--muted); }
+    .seg-group { display: inline-flex; background: var(--surface); border: 1px solid var(--border); padding: 2px; border-radius: 7px; }
+    .seg-btn { border: none; background: transparent; padding: 3px 9px; font-size: 0.74rem; border-radius: 5px; color: var(--muted); }
+    .seg-btn.active { background: var(--surface-alt); color: var(--primary); }
+
+    /* Collapsible Category Sections */
+    .cat-section { margin-bottom: 8px; }
+    .cat-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .cat-header-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .cat-bar { width: 4px; height: 18px; border-radius: 3px; flex-shrink: 0; }
+    .cat-title { font-weight: 700; font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .group-tag { font-size: 0.64rem; padding: 1px 6px; border-radius: 999px; font-weight: 700; color: #0B0F17; }
+    .cat-body { padding-top: 5px; display: flex; flex-direction: column; gap: 5px; }
+    .cat-section.collapsed .cat-body { display: none; }
+    .cat-section.collapsed .chevron { transform: rotate(-90deg); }
+    .chevron { transition: transform 0.15s; font-size: 0.75rem; color: var(--muted); }
+
+    /* Ultra-Compact Garment Card */
+    .g-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .g-card.planned-highlight { border-color: var(--warn); background: rgba(251, 191, 36, 0.08); }
+    .g-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .g-ident { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+    .g-icon {
+      width: 34px; height: 30px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+    }
+    .g-icon svg { width: 28px; height: 28px; display: block; }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28); flex-shrink: 0; }
+    .g-name { font-weight: 700; font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .type-pill { font-size: 0.64rem; font-weight: 700; background: var(--surface-alt); color: var(--muted); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); flex-shrink: 0; }
+    .plan-pill { font-size: 0.64rem; font-weight: 700; background: var(--warn-soft); color: var(--warn); padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(251,191,36,0.35); flex-shrink: 0; }
+    .next-pill { font-size: 0.64rem; font-weight: 700; background: rgba(52,211,153,0.14); color: var(--success); padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(52,211,153,0.35); flex-shrink: 0; }
+    .warn-pill { font-size: 0.64rem; font-weight: 700; background: var(--danger-soft); color: var(--danger); padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(248,113,113,0.35); flex-shrink: 0; }
+    .g-mid { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--muted); }
+    .g-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .seq-wrap { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .seq-chip { font-size: 0.67rem; background: var(--surface-alt); border: 1px solid var(--border); color: var(--text); padding: 0 4px; border-radius: 4px; font-family: ui-monospace, monospace; font-weight: 600; }
+    .g-bot { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding-top: 4px; border-top: 1px dashed var(--border); }
+    .badges-row { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+    .badge { font-size: 0.65rem; padding: 1px 5px; border-radius: 999px; font-weight: 800; color: #0B0F17; line-height: 1.3; }
+    .badge.zero { background: var(--surface-alt) !important; color: var(--muted); border: 1px solid var(--border); }
+    .last-worn { font-size: 0.69rem; color: var(--muted); margin-left: 3px; }
+    .card-btns { display: flex; gap: 3px; flex-shrink: 0; }
+
+    /* Vertical Collapsible Planner */
+    .week-section { margin-bottom: 10px; }
+    .week-header {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 11px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    }
+    .week-body { padding-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+    .week-section.collapsed .week-body { display: none; }
+    .week-section.collapsed .chevron { transform: rotate(-90deg); }
+    .v-day-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+    }
+    .v-day-card.today { border-color: var(--primary); }
+    .v-day-card.selected { border: 2px solid var(--primary); background: var(--primary-soft); }
+    .v-day-top { display: flex; justify-content: space-between; align-items: center; }
+    .v-day-title { font-weight: 700; font-size: 0.84rem; display: flex; align-items: center; gap: 6px; }
+    .today-pill { font-size: 0.62rem; font-weight: 800; background: var(--primary); color: var(--primary-text); padding: 1px 6px; border-radius: 999px; }
+    .plan-box { background: var(--warn-soft); border: 1px dashed rgba(251,191,36,0.45); border-radius: 6px; padding: 6px 8px; font-size: 0.74rem; display: flex; flex-direction: column; gap: 4px; }
+    .plan-g-row { display: flex; justify-content: space-between; align-items: center; background: rgba(11,15,23,0.55); padding: 3px 6px; border-radius: 5px; gap: 6px; }
+    .worn-row { display: flex; justify-content: space-between; align-items: center; background: var(--surface-alt); border: 1px solid var(--border); padding: 4px 7px; border-radius: 5px; font-size: 0.75rem; gap: 6px; }
+    .selected-banner {
+      background: var(--primary-soft); border: 1px solid rgba(56,189,248,0.4); color: var(--text);
+      border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 0.78rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+
+    /* Stats Tab */
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-bottom: 10px; }
+    .stat-card h3 { margin: 0 0 8px 0; font-size: 0.9rem; }
+    .bar-row { margin-bottom: 7px; }
+    .bar-lbl { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 3px; color: var(--text); }
+    .bar-track { height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    /* Settings & Icon Gallery */
+    .set-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-bottom: 10px; }
+    .set-card h3 { margin: 0 0 6px 0; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .set-sub { font-size: 0.74rem; color: var(--muted); margin: 0 0 8px 0; }
+    .ref-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+    .ref-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 7px; font-size: 0.8rem; gap: 6px; }
+    .inline-form { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .svg-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+    .svg-tile {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 5px 3px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; text-align: center;
+    }
+    .svg-tile.active { border-color: var(--primary); background: var(--primary-soft); }
+    .svg-tile svg { width: 32px; height: 28px; display: block; }
+    .svg-tile span { font-size: 0.6rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .swatch-strip { display: flex; gap: 8px; align-items: center; background: var(--bg); border: 1px solid var(--border); padding: 8px; border-radius: 8px; margin-top: 6px; overflow-x: auto; }
+    .swatch-item { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.64rem; color: var(--muted); }
+    .swatch-item svg { width: 32px; height: 28px; }
+
+    /* Bottom Navigation Bar (4 Tabs) */
+    .bottom-nav {
+      position: fixed; bottom: 0; width: 100%; max-width: 540px;
+      background: rgba(19, 26, 39, 0.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 40; padding: 4px 0 6px 0;
+      padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+      left: 50%; transform: translateX(-50%);
+      padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    }
+    .nav-btn { border: none; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 0; color: var(--muted); font-size: 0.7rem; font-weight: 700; }
+    .nav-btn.active { color: var(--primary); }
+    .nav-icon { font-size: 1.1rem; }
+
+    /* Bottom-Sheet Modals */
+    dialog {
+      border: none; border-radius: 16px 16px 0 0; padding: 16px; width: 100%; max-width: 540px;
+      margin: auto auto 0 auto; background: var(--surface); color: var(--text);
+      box-shadow: 0 -10px 35px rgba(0,0,0,0.7); max-height: 88vh; overflow-y: auto; border-top: 1px solid var(--border);
+      padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .sheet-head h3 { margin: 0; font-size: 0.96rem; }
+    .f-group { margin-bottom: 10px; }
+    .f-group label { display: block; font-size: 0.76rem; font-weight: 700; margin-bottom: 4px; color: var(--muted); }
+    .f-group input, .f-group select, .f-group textarea { width: 100%; }
+    .chip-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ev-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px; font-size: 0.76rem; cursor: pointer; background: var(--surface-alt); }
+    .plan-g-list { max-height: 170px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 5px; display: flex; flex-direction: column; gap: 4px; background: var(--bg); }
+    .plan-g-opt { display: flex; justify-content: space-between; align-items: center; padding: 5px 7px; border-radius: 6px; background: var(--surface); font-size: 0.78rem; cursor: pointer; }
+    .hist-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--border); font-size: 0.8rem; gap: 6px; }
+  </style>
+</head>
+<body>
+<div class="phone-shell">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.2</span></div>
+      <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
+        <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
+        <span id="headerBackupText">Never backed up</span>
+      </button>
+    </div>
+    <div class="header-actions">
+      <button class="primary sm" onclick="openQuickWearModal(null)">+ Add Wear</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- TAB 1: GARMENTS -->
+    <section id="tab-garments" class="tab-pane active">
+      <div id="utilizationStrip" class="util-strip"></div>
+
+      <div class="filter-box">
+        <div class="filter-row">
+          <input type="text" id="searchInput" placeholder="Search name, colour, sequence..." oninput="renderGarments()" />
+          <button class="xs" onclick="clearGarmentFilters()">Reset</button>
+        </div>
+        <div id="groupPillsRow" class="group-pills"></div>
+        <div class="filter-row">
+          <select id="categoryFilter" onchange="renderGarments()"><option value="ALL">All Categories</option></select>
+          <select id="eventSortFilter" onchange="onEventSortChange()"><option value="NONE">Sort: Longest Unworn</option></select>
+        </div>
+      </div>
+
+      <div class="view-bar">
+        <div class="seg-group">
+          <button id="viewGroupedBtn" class="seg-btn active" onclick="setViewMode('grouped')">Grouped</button>
+          <button id="viewFlatBtn" class="seg-btn" onclick="setViewMode('flat')">Flat List</button>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="xs" onclick="toggleAllCategories(false)">+ Expand</button>
+          <button class="xs" onclick="toggleAllCategories(true)">− Collapse</button>
+          <button class="xs primary" onclick="openGarmentModal(null)">+ Item</button>
+        </div>
+      </div>
+
+      <div id="garmentListContainer"></div>
+    </section>
+
+    <!-- TAB 2: PLANNER (Vertical Collapsible 3-Week Mon-Sun) -->
+    <section id="tab-planner" class="tab-pane">
+      <div class="view-bar">
+        <strong style="color:var(--text); font-size:0.86rem;">3-Week Wear &amp; Planning</strong>
+        <div style="display:flex; gap:4px;">
+          <button class="xs" onclick="toggleAllWeeks(false)">+ Expand</button>
+          <button class="xs" onclick="toggleAllWeeks(true)">− Collapse</button>
+        </div>
+      </div>
+      <div id="calendarContainer"></div>
+      <div id="plannerSelectedBanner" class="selected-banner" style="display:none;"></div>
+      <div id="plannerRotationList" style="display:flex; flex-direction:column; gap:5px;"></div>
+    </section>
+
+    <!-- TAB 3: STATS -->
+    <section id="tab-stats" class="tab-pane">
+      <div class="stat-card">
+        <h3>Event Type Breakdown</h3>
+        <div id="statsEventBars"></div>
+        <div id="statsVersatilitySummary" style="margin-top:10px; font-size:0.76rem; color:var(--muted);"></div>
+      </div>
+      <div class="stat-card">
+        <h3>Category Group Balance</h3>
+        <div id="statsGroupBalance"></div>
+      </div>
+      <div class="stat-card">
+        <h3>Average Wears per Item by Category</h3>
+        <div id="statsCategoryAverages"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section id="tab-settings" class="tab-pane">
+      <!-- Garment Types & 60-View Icon Gallery -->
+      <div class="set-card">
+        <h3>
+          <span>Garment Types &amp; Icons</span>
+          <button class="xs primary" onclick="openTypeModal(null)">+ New Icon Type</button>
+        </h3>
+        <p class="set-sub">Each item displays 1 view (Front or Back). Toggle colour-adaptive tinting per type or override per item.</p>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <button class="xs" onclick="setAllTypesTint(true)">Tint All Types</button>
+          <button class="xs" onclick="setAllTypesTint(false)">Reset Default Colours</button>
+        </div>
+        <div id="typeRefList" class="ref-list"></div>
+      </div>
+
+      <!-- Category Groups -->
+      <div class="set-card">
+        <h3>Category Groups</h3>
+        <div class="inline-form">
+          <input type="text" id="newGroupName" placeholder="Group name" style="flex:1;" />
+          <input type="color" id="newGroupColor" value="#38BDF8" style="width:38px; height:32px; padding:2px;" />
+          <button class="primary sm" onclick="addCategoryGroup()">Add</button>
+        </div>
+        <div id="groupRefList" class="ref-list"></div>
+      </div>
+
+      <!-- Categories -->
+      <div class="set-card">
+        <h3>Categories</h3>
+        <div class="inline-form">
+          <input type="text" id="newCatName" placeholder="Category name" style="flex:1;" />
+          <select id="newCatGroup" style="flex:1;"></select>
+          <button class="primary sm" onclick="addCategory()">Add</button>
+        </div>
+        <div id="catRefList" class="ref-list"></div>
+      </div>
+
+      <!-- Event Letters -->
+      <div class="set-card">
+        <h3>Event Letters</h3>
+        <div class="inline-form">
+          <input type="text" id="newEvCode" placeholder="Code" maxlength="2" style="width:60px;" />
+          <input type="text" id="newEvLabel" placeholder="Event label" style="flex:1;" />
+          <input type="color" id="newEvColor" value="#38BDF8" style="width:38px; height:32px; padding:2px;" />
+          <button class="primary sm" onclick="addEventCode()">Add</button>
+        </div>
+        <div id="eventRefList" class="ref-list"></div>
+      </div>
+
+      <!-- Version Log & Changelog -->
+      <div class="set-card">
+        <h3><span>Wardrobe Data Version Log</span> <span id="settingsVerBadge" class="ver-badge"></span></h3>
+        <div class="inline-form">
+          <select id="verBumpType" style="width:92px;">
+            <option value="patch">Patch</option>
+            <option value="minor">Minor</option>
+            <option value="major">Major</option>
+          </select>
+          <input type="text" id="verLogComment" placeholder="Log comment..." style="flex:1;" />
+          <button class="primary sm" onclick="incrementVersionLog()">Bump</button>
+        </div>
+        <div id="versionLogList" class="ref-list" style="max-height:150px; overflow-y:auto;"></div>
+      </div>
+
+      <!-- JSON Backup -->
+      <div class="set-card" id="backupSettings">
+        <h3>Data &amp; Backups</h3>
+        <p class="set-sub" id="lastBackupDetails">No backup export recorded.</p>
+        <div class="inline-form">
+          <button type="button" class="sm primary" id="exportBackupButton" onclick="exportJSON()">Export Backup</button>
+          <button type="button" class="sm" onclick="document.getElementById('importJsonInput').click()">Restore Backup</button>
+          <button type="button" class="sm danger" onclick="resetSampleData()">Load Sample Data</button>
+          <input type="file" id="importJsonInput" accept=".json,application/json" hidden aria-label="Choose a Wardrobe Tracker backup file" onchange="importJSON(event)" />
+        </div>
+        <p class="set-sub" style="margin-top:8px;">Restoring or loading sample data replaces the wardrobe on this device. Export first and only restore files you trust.</p>
+        <p id="backupStatus" class="set-sub backup-feedback" role="status"></p>
+      </div>
+
+      <!-- Bulk Quick-Import (Bottom of Settings) -->
+      <div class="set-card">
+        <h3>Bulk Quick-Import Items</h3>
+        <p class="set-sub">Format: <code>NavyChino (WKW), GreyCrewTee (KGG²),</code> — creates items with event sequences (no dates tracked).</p>
+        <div class="f-group">
+          <textarea id="bulkImportText" rows="3" placeholder="NavyChino (WKW), GreyCrewTee (KGG²),"></textarea>
+        </div>
+        <div class="inline-form">
+          <select id="bulkDefaultCat" style="flex:1;"></select>
+          <select id="bulkDefaultType" style="flex:1;"></select>
+          <button class="primary sm" onclick="runBulkTextImport()">Import</button>
+        </div>
+        <div id="bulkImportResults" style="margin-top:8px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed 4-Tab Bottom Nav -->
+  <nav class="bottom-nav">
+    <button id="nav-garments" class="nav-btn active" onclick="switchTab('garments')"><span class="nav-icon">👕</span><span>Garments</span></button>
+    <button id="nav-planner" class="nav-btn" onclick="switchTab('planner')"><span class="nav-icon">📅</span><span>Planner</span></button>
+    <button id="nav-stats" class="nav-btn" onclick="switchTab('stats')"><span class="nav-icon">📊</span><span>Stats</span></button>
+    <button id="nav-settings" class="nav-btn" onclick="switchTab('settings')"><span class="nav-icon">⚙️</span><span>Settings</span></button>
+  </nav>
+</div>
+
+<!-- MODAL 1: Quick Wear -->
+<dialog id="wearModal">
+  <div class="sheet-head"><h3>Log Garment Wear</h3><button class="xs ghost" onclick="this.closest('dialog').close()">✕</button></div>
+  <form onsubmit="saveWearLog(event)">
+    <div class="f-group"><label>Date Worn</label><input type="date" id="wearDateInput" required onchange="syncWearModalForDate()" /></div>
+    <div class="f-group"><label>Garment (planned items prioritized)</label><select id="wearGarmentSelect" required></select></div>
+    <div class="f-group"><label>Events</label><div id="wearEventChips" class="chip-grid"></div></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+      <button type="button" class="sm" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" class="sm primary">Save Wear</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODAL 2: Add / Edit Garment (with Per-Item SVG Override & Adaptive Tint) -->
+<dialog id="garmentModal">
+  <div class="sheet-head"><h3 id="garmentModalTitle">Add Garment</h3><button class="xs ghost" onclick="this.closest('dialog').close()">✕</button></div>
+  <form onsubmit="saveGarment(event)">
+    <input type="hidden" id="editGarmentId" />
+    <div style="display:flex; gap:8px;">
+      <div class="f-group" style="flex:1;"><label>Category</label><select id="gCategorySelect" required></select></div>
+      <div class="f-group" style="flex:1;"><label>Garment Type</label><select id="gTypeSelect" required onchange="updateGarmentModalPreview()"></select></div>
+    </div>
+    <div class="f-group"><label>Item Name</label><input type="text" id="gNameInput" required placeholder="e.g., NavyBoxerBrief" /></div>
+    <div style="display:flex; gap:8px;">
+      <div class="f-group" style="flex:2;"><label>Colour Name</label><input type="text" id="gColourInput" required placeholder="e.g., Navy" /></div>
+      <div class="f-group" style="flex:1;"><label>Swatch</label><input type="color" id="gHexInput" value="#1e3a8a" style="height:34px; padding:2px;" oninput="updateGarmentModalPreview()" /></div>
+    </div>
+    <div class="f-group"><label>Event Sequence (e.g., WKGKG or G,W,k,g²)</label><input type="text" id="gSeqInput" placeholder="WKG²" /></div>
+    <div style="display:flex; gap:8px;">
+      <div class="f-group" style="flex:1;">
+        <label>SVG Icon Source</label>
+        <select id="gSvgMode" onchange="onGarmentSvgModeChange()">
+          <option value="type">Type Default</option>
+          <option value="library">Library (60 views)</option>
+          <option value="custom">Custom SVG</option>
+          <option value="none">No SVG</option>
+        </select>
+      </div>
+      <div class="f-group" style="flex:1;">
+        <label>Color-Adaptive Tint</label>
+        <select id="gTintMode" onchange="updateGarmentModalPreview()">
+          <option value="inherit">Inherit Type</option>
+          <option value="on">Tint w/ Colour</option>
+          <option value="off">Original SVG</option>
+        </select>
+      </div>
+    </div>
+    <div id="gLibWrap" class="f-group" style="display:none;">
+      <label>Choose Library Icon (Front or Back)</label>
+      <div id="gLibPicker" class="svg-grid" style="max-height:140px; overflow-y:auto;"></div>
+    </div>
+    <div id="gCustomWrap" class="f-group" style="display:none;">
+      <label>Custom SVG Markup</label>
+      <textarea id="gCustomSvg" rows="2" placeholder="<svg viewBox='0 0 56 52'>...</svg>" oninput="updateGarmentModalPreview()"></textarea>
+    </div>
+    <div class="f-group" style="display:flex; align-items:center; gap:10px; background:var(--bg); border:1px solid var(--border); padding:8px; border-radius:8px;">
+      <div id="gLivePreview" class="g-icon" style="width:42px; height:38px;"></div>
+      <span style="font-size:0.74rem; color:var(--muted);">Live icon preview with active tint &amp; WCAG contrast stroke.</span>
+    </div>
+    <div class="f-group"><label>Description</label><textarea id="gDescInput" rows="2" placeholder="Optional notes..."></textarea></div>
+    <div style="display:flex; justify-content:space-between; margin-top:12px;">
+      <button type="button" id="deleteGarmentBtn" class="sm danger" onclick="deleteCurrentGarment()" style="display:none;">Delete</button>
+      <div style="display:flex; gap:8px; margin-left:auto;">
+        <button type="button" class="sm" onclick="this.closest('dialog').close()">Cancel</button>
+        <button type="submit" class="sm primary">Save Item</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODAL 3: Add / Edit Garment Type -->
+<dialog id="typeModal">
+  <div class="sheet-head"><h3 id="typeModalTitle">Garment Type</h3><button class="xs ghost" onclick="this.closest('dialog').close()">✕</button></div>
+  <form onsubmit="saveType(event)">
+    <input type="hidden" id="editTypeId" />
+    <div style="display:flex; gap:8px;">
+      <div class="f-group" style="flex:2;"><label>Type Name</label><input type="text" id="tNameInput" required placeholder="e.g., Boxer Briefs" /></div>
+      <div class="f-group" style="flex:1;"><label>Short Code</label><input type="text" id="tShortInput" required maxlength="4" placeholder="BBF" /></div>
+    </div>
+    <div class="f-group">
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+        <input type="checkbox" id="tUseColorCb" style="width:auto;" onchange="renderTypeSwatchPreview()" />
+        <span>Tint SVG icons using each item's colour swatch</span>
+      </label>
+    </div>
+    <div class="f-group">
+      <label>Select Icon (60 Front/Back Views or No SVG)</label>
+      <div id="tIconPicker" class="svg-grid" style="max-height:175px; overflow-y:auto;"></div>
+    </div>
+    <div class="f-group">
+      <label>Multi-Swatch Live Preview</label>
+      <div id="tSwatchPreview" class="swatch-strip"></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; margin-top:12px;">
+      <button type="button" id="deleteTypeBtn" class="sm danger" onclick="deleteCurrentType()" style="display:none;">Delete</button>
+      <div style="display:flex; gap:8px; margin-left:auto;">
+        <button type="button" class="sm" onclick="this.closest('dialog').close()">Cancel</button>
+        <button type="submit" class="sm primary">Save Type</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODAL 4: Wear History -->
+<dialog id="historyModal">
+  <div class="sheet-head"><h3 id="histModalTitle">Wear History</h3><button class="xs ghost" onclick="this.closest('dialog').close()">✕</button></div>
+  <div id="histSummary" style="font-size:0.76rem; color:var(--muted); margin-bottom:8px;"></div>
+  <div id="histList" style="max-height:280px; overflow-y:auto;"></div>
+</dialog>
+
+<!-- MODAL 5: Plan Day -->
+<dialog id="planModal">
+  <div class="sheet-head"><h3 id="planModalTitle">Plan Day</h3><button class="xs ghost" onclick="this.closest('dialog').close()">✕</button></div>
+  <form onsubmit="saveDayPlan(event)">
+    <input type="hidden" id="planDateInput" />
+    <div class="f-group"><label>Note (e.g., Theatre)</label><input type="text" id="planNoteInput" placeholder="Event note" /></div>
+    <div class="f-group"><label>Event Tags</label><div id="planEventChips" class="chip-grid"></div></div>
+    <div class="f-group">
+      <label>Planned Garments</label>
+      <div id="planGarmentChecklist" class="plan-g-list"></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; margin-top:12px;">
+      <button type="button" class="sm danger" onclick="clearDayPlan()">Clear</button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="sm" onclick="this.closest('dialog').close()">Cancel</button>
+        <button type="submit" class="sm primary">Save Plan</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  // --- Date Helpers ---
+  function toISO(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+  function addDays(d, n) { const c = new Date(d); c.setDate(c.getDate() + n); return c; }
+  function getMonday(d) { const c = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const day = c.getDay(); c.setDate(c.getDate() + (day === 0 ? -6 : 1 - day)); return c; }
+  const TODAY = new Date();
+  const TODAY_ISO = toISO(TODAY);
+  const THIS_MON = getMonday(TODAY);
+  const LAST_MON = addDays(THIS_MON, -7);
+
+  // --- Built-in Single-View Front & Back SVG Library (60 entries from 30 styles) ---
+  function buildSvg(inner, stroke, fill) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 52"><g stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round" fill="${fill}">${inner}</g></svg>`;
+  }
+  const BASE_SHAPES = [
+    ["brf", "Briefs", "M", `<path d="M10 12h36v6c0 9-7 17-12 22h-12c-5-5-12-13-12-22v-6z"/><path d="M10 17h36" fill="none"/><path d="M22 17v13c0 3 2 5 6 5s6-2 6-5V17" fill="none"/>`, `<path d="M10 12h36v6c0 10-6 18-10 22h-16c-4-4-10-12-10-22v-6z"/><path d="M10 17h36" fill="none"/>`],
+    ["bbf", "Boxer Briefs", "M", `<path d="M11 10h34l2 30H33l-5-11-5 11H9l2-30z"/><path d="M11 15h34" fill="none"/><path d="M23 15v10c0 3 2 4 5 4s5-1 5-4V15" fill="none"/>`, `<path d="M11 10h34l2 30H33l-5-11-5 11H9l2-30z"/><path d="M11 15h34M28 15v14" fill="none"/>`],
+    ["box", "Boxers", "M", `<path d="M12 10h32l4 31H32l-4-9-4 9H8l4-31z"/><path d="M12 15h32M28 15v17" fill="none"/>`, `<path d="M12 10h32l4 31H32l-4-9-4 9H8l4-31z"/><path d="M12 15h32M28 15v17" fill="none"/>`],
+    ["trk", "Trunks", "M", `<path d="M10 13h36l1 22H33l-5-7-5 7H9l1-22z"/><path d="M10 18h36" fill="none"/><path d="M23 18v8c0 2 2 3 5 3s5-1 5-3v-8" fill="none"/>`, `<path d="M10 13h36l1 22H33l-5-7-5 7H9l1-22z"/><path d="M10 18h36M28 18v10" fill="none"/>`],
+    ["lrb", "Low-Rise Briefs", "M", `<path d="M9 17h38v4c-6 6-11 13-14 19h-10c-3-6-8-13-14-19v-4z"/><path d="M9 21h38" fill="none"/>`, `<path d="M9 17h38v4c-5 7-9 13-12 19h-14c-3-6-7-12-12-19v-4z"/><path d="M9 21h38" fill="none"/>`],
+    ["cmp", "Compression", "M", `<path d="M12 7h32l2 38H32l-4-15-4 15H10l2-38z"/><path d="M12 12h32" fill="none"/>`, `<path d="M12 7h32l2 38H32l-4-15-4 15H10l2-38z"/><path d="M12 12h32M28 12v18" fill="none"/>`],
+    ["sng", "Singlet", "M", `<path d="M18 6h5c1 6 3 9 5 9s4-3 5-9h5l2 14c-3 2-3 6-3 10v16H19V30c0-4 0-8-3-10l2-14z"/>`, `<path d="M18 6h5c1 4 3 6 5 6s4-2 5-6h5l2 14c-3 2-3 6-3 10v16H19V30c0-4 0-8-3-10l2-14z"/><path d="M28 12v34" fill="none" stroke-dasharray="2 2"/>`],
+    ["tng", "Tangas", "M", `<path d="M7 14h42v3c-8 6-13 15-16 24H23c-3-9-8-18-16-24v-3z"/><path d="M7 17h42" fill="none"/>`, `<path d="M7 14h42v3c-10 4-15 13-17 24h-8c-2-11-7-20-17-24v-3z"/><path d="M7 17h42" fill="none"/>`],
+    ["thg", "Thong", "M", `<path d="M7 14h42v3c-10 3-15 10-16 24h-10c-1-14-6-21-16-24v-3z"/><path d="M7 17h42" fill="none"/>`, `<path d="M7 14h42v3H7v-3z"/><path d="M24 17h8l-2 24h-4l-2-24z"/>`],
+    ["gst", "G-String", "M", `<path d="M6 16h44" fill="none"/><path d="M20 16h16l-5 25h-6l-5-25z"/>`, `<path d="M6 16h44" fill="none"/><path d="M23 16l5 6 5-6M28 22v19" fill="none"/>`],
+    ["jck", "Jockstrap", "M", `<path d="M9 12h38v6H9z"/><path d="M20 18h16c0 12-3 22-8 24-5-2-8-12-8-24z"/>`, `<path d="M9 12h38v6H9z"/><path d="M11 18c4 15 10 21 15 24M45 18c-4 15-10 21-15 24" fill="none" stroke-width="2.4"/>`],
+    ["bml", "Bumless", "M", `<path d="M10 12h36v6c0 9-7 17-12 22h-12c-5-5-12-13-12-22v-6z"/><path d="M10 17h36" fill="none"/>`, `<path d="M10 12h36v6c0 10-6 18-10 22h-16c-4-4-10-12-10-22v-6z"/><ellipse cx="28" cy="27" rx="11" ry="8" fill="#0B0F17" data-cutout="true"/>`],
+    ["lgj", "Long Johns", "M", `<path d="M15 6h26l2 41h-9l-6-27-6 27h-9l2-41z"/><path d="M15 11h26" fill="none"/>`, `<path d="M15 6h26l2 41h-9l-6-27-6 27h-9l2-41z"/><path d="M15 11h26M28 11v9" fill="none"/>`],
+    ["bds", "Bodysuit", "M", `<path d="M20 7h16l7 7-5 6-3-3v15l-4 13h-6l-4-13V17l-3 3-5-6 7-7z"/>`, `<path d="M20 7h16l7 7-5 6-3-3v15l-4 13h-6l-4-13V17l-3 3-5-6 7-7z"/><path d="M28 10v35" fill="none"/>`],
+    ["oth", "Other", "M", `<path d="M28 11c0-3 3-3 3 0s-3 3-3 6l-15 8h30L28 17" fill="none"/><rect x="13" y="29" width="30" height="6" rx="2"/><rect x="15" y="35" width="26" height="6" rx="2"/>`, `<path d="M28 11c0-3 3-3 3 0s-3 3-3 6l-15 8h30L28 17" fill="none"/><rect x="13" y="29" width="30" height="6" rx="2"/><rect x="15" y="35" width="26" height="6" rx="2"/><path d="M13 32h30" fill="none" stroke-dasharray="2 2"/>`],
+    ["wbf", "W Briefs", "W", `<path d="M10 12h36v6c0 9-7 17-12 22h-12c-5-5-12-13-12-22v-6z"/><path d="M10 17h36" fill="none"/>`, `<path d="M10 12h36v6c0 10-6 18-10 22h-16c-4-4-10-12-10-22v-6z"/><path d="M10 17h36" fill="none"/>`],
+    ["bkn", "Bikini", "W", `<path d="M8 15h40v3c-8 6-13 15-16 22h-8c-3-7-8-16-16-22v-3z"/>`, `<path d="M8 15h40v3c-7 7-11 15-14 22h-12c-3-7-7-15-14-22v-3z"/>`],
+    ["hip", "Hipster", "W", `<path d="M9 16h38v8c-6 5-10 10-13 16h-12c-3-6-7-11-13-16v-8z"/>`, `<path d="M9 16h38v9c-5 6-9 10-12 15h-14c-3-5-7-9-12-15v-9z"/>`],
+    ["bsh", "Boyshorts", "W", `<path d="M10 13h36l2 24H32l-4-7-4 7H8l2-24z"/>`, `<path d="M10 13h36l2 24H32l-4-7-4 7H8l2-24z"/><path d="M28 18v12" fill="none"/>`],
+    ["hwb", "High-Waist", "W", `<path d="M13 8h30l3 14c0 9-6 17-12 22h-12c-6-5-12-13-12-22l3-14z"/>`, `<path d="M13 8h30l3 14c0 9-6 17-12 22h-12c-6-5-12-13-12-22l3-14z"/><path d="M28 13v31" fill="none"/>`],
+    ["frc", "French Cut", "W", `<path d="M11 10h34l1 5c-11 4-15 15-15 26h-6c0-11-4-22-15-26l1-5z"/>`, `<path d="M11 10h34l1 5c-9 5-13 15-14 26h-8c-1-11-5-21-14-26l1-5z"/>`],
+    ["wsg", "W Singlet", "W", `<path d="M19 6h4c1 6 3 9 5 9s4-3 5-9h4l2 14c-3 2-3 5-2 9l2 16h-8l-3-10-3 10h-8l2-16c1-4 1-7-2-9l2-14z"/>`, `<path d="M19 6h4c1 4 3 6 5 6s4-2 5-6h4l2 14c-3 2-3 5-2 9l2 16h-8l-3-10-3 10h-8l2-16c1-4 1-7-2-9l2-14z"/><path d="M28 12v23" fill="none" stroke-dasharray="2 2"/>`],
+    ["chk", "Cheeky", "W", `<path d="M9 14h38l2 13c-5 2-9 6-13 13h-16c-4-7-8-11-13-13l2-13z"/>`, `<path d="M9 14h38l2 13c-5 3-9 6-14 13h-14c-5-7-9-10-14-13l2-13z"/><path d="M28 18v22" fill="none"/>`],
+    ["wtn", "W Tangas", "W", `<path d="M6 14h44v3c-10 5-16 14-18 24h-8c-2-10-8-19-18-24v-3z"/>`, `<path d="M6 14h44v3c-12 3-17 12-19 24h-6c-2-12-7-21-19-24v-3z"/>`],
+    ["wth", "W Thong", "W", `<path d="M6 14h44v3c-11 2-17 10-18 24h-8c-1-14-7-22-18-24v-3z"/>`, `<path d="M6 14h44v3H6v-3z"/><path d="M25 17h6l-1.5 24h-3L25 17z"/>`],
+    ["wgs", "W G-String", "W", `<path d="M6 16h44" fill="none"/><path d="M21 16h14l-4 25h-6l-4-25z"/>`, `<path d="M6 16h44" fill="none"/><path d="M24 16l4 5 4-5M28 21v20" fill="none"/>`],
+    ["brz", "Brazilian", "W", `<path d="M9 13h38l1 5c-6 7-11 15-14 23h-12c-3-8-8-16-14-23l1-5z"/>`, `<path d="M9 13h38l1 5c-8 7-13 15-16 23h-8c-3-8-8-16-16-23l1-5z"/><path d="M28 18v23" fill="none"/>`],
+    ["wbm", "W Bumless", "W", `<path d="M10 12h36v6c0 9-7 17-12 22h-12c-5-5-12-13-12-22v-6z"/>`, `<path d="M10 12h36v6c0 10-6 18-10 22h-16c-4-4-10-12-10-22v-6z"/><ellipse cx="28" cy="27" rx="11" ry="8" fill="#0B0F17" data-cutout="true"/>`],
+    ["tbs", "Thong Body", "W", `<path d="M20 7h4c1 6 2 8 4 8s3-2 4-8h4l1 12c-3 4-4 8-4 13l-2 13h-6l-2-13c0-5-1-9-4-13l1-12z"/>`, `<path d="M20 7h4c1 10 2 14 4 14s3-4 4-14h4l1 12c-3 4-5 8-6 13l-1 13h-4l-1-13c-1-5-3-9-6-13l1-12z"/>`],
+    ["wot", "W Other", "W", `<path d="M28 11c0-3 3-3 3 0s-3 3-3 6l-15 8h30L28 17" fill="none"/><rect x="13" y="29" width="30" height="6" rx="2"/>`, `<path d="M28 11c0-3 3-3 3 0s-3 3-3 6l-15 8h30L28 17" fill="none"/><rect x="13" y="29" width="30" height="6" rx="2"/><path d="M13 32h30" fill="none" stroke-dasharray="2 2"/>`]
+  ];
+
+  const SVG_LIBRARY = [];
+  BASE_SHAPES.forEach(([id, label, gender, front, back]) => {
+    const stroke = gender === "M" ? "#93C5FD" : "#F9A8D4";
+    const fill = gender === "M" ? "#1E3A5F" : "#4A1D35";
+    SVG_LIBRARY.push({ key: `${id}-f`, label: `${label} (F)`, gender, svg: buildSvg(front, stroke, fill) });
+    SVG_LIBRARY.push({ key: `${id}-b`, label: `${label} (B)`, gender, svg: buildSvg(back, stroke, fill) });
+  });
+
+  // --- WCAG Luminance-Aware Adaptive Tinting ---
+  function hexToRgb(hex) {
+    if (!hex || typeof hex !== "string") return { r: 30, g: 58, b: 95 };
+    const clean = hex.replace("#", "").trim();
+    const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean;
+    const n = parseInt(full, 16);
+    if (isNaN(n)) return { r: 30, g: 58, b: 95 };
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function relLum(rgb) {
+    const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(rgb.r) + 0.7152 * f(rgb.g) + 0.0722 * f(rgb.b);
+  }
+  function getAdaptiveStroke(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const L = relLum({ r, g, b });
+    if (L > 0.72) return "#1E293B"; // Dark outline for white/light swatches
+    if (L < 0.08) return "#94A3B8"; // Soft light outline for black/dark swatches
+    const mr = Math.round(r + (255 - r) * 0.52);
+    const mg = Math.round(g + (255 - g) * 0.52);
+    const mb = Math.round(b + (255 - b) * 0.52);
+    return `rgb(${mr},${mg},${mb})`;
+  }
+  function sanitizeSvg(raw) {
+    if (!raw) return "";
+    return raw.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "").replace(/\son\w+="[^"]*"/gi, "");
+  }
+  function applyAdaptiveSvgTint(svgStr, colourHex, enabled) {
+    if (!svgStr || !enabled) return svgStr;
+    const safeHex = colourHex || "#1E3A5F";
+    const stroke = getAdaptiveStroke(safeHex);
+    return svgStr
+      .replace(/fill="([^"]+)"/gi, (m, val) => (val === "none" || val === "#0B0F17" ? m : `fill="${safeHex}"`))
+      .replace(/stroke="([^"]+)"/gi, (m, val) => (val === "none" ? m : `stroke="${stroke}"`));
+  }
+
+  // --- Sample Data (v1.9.0) ---
+  function createSampleData() {
+    return {
+      currentVersion: "1.9.0",
+      versionLog: [
+        { version: "1.9.0", date: TODAY_ISO, comment: "Added Per-Item SVG Override and WCAG Color-Adaptive Tinting." },
+        { version: "1.8.0", date: "2026-12-10", comment: "Single-view garment icon display, 60-view Front/Back picker, zero-SVG fallback." },
+        { version: "1.6.0", date: "2026-12-05", comment: "Switched to Obsidian OLED high-contrast dark mode." }
+      ],
+      events: [
+        { code: "W", label: "Work", color: "#38BDF8" },
+        { code: "K", label: "Casual", color: "#34D399" },
+        { code: "G", label: "Active", color: "#FBBF24" },
+        { code: "D", label: "Evening", color: "#A78BFA" }
+      ],
+      garmentTypes: [
+        { id: "t-bbf", name: "Boxer Briefs", shortName: "BBF", svgKey: "bbf-f", useItemColor: true },
+        { id: "t-trk", name: "Trunks", shortName: "TRK", svgKey: "trk-f", useItemColor: true },
+        { id: "t-brf", name: "Briefs", shortName: "BRF", svgKey: "brf-f", useItemColor: true },
+        { id: "t-cmp", name: "Compression", shortName: "CMP", svgKey: "cmp-f", useItemColor: false }
+      ],
+      categoryGroups: [
+        { id: "cg-daily", name: "Daily Rotation", color: "#38BDF8" },
+        { id: "cg-active", name: "Active & Sport", color: "#FBBF24" }
+      ],
+      categories: [
+        { id: "cat-core", name: "Core Essentials", groupId: "cg-daily" },
+        { id: "cat-sport", name: "Performance", groupId: "cg-active" }
+      ],
+      plannedDays: [
+        { date: toISO(addDays(THIS_MON, 4)), events: ["D"], note: "Evening Out", plannedGarmentIds: ["g-202"] },
+        { date: toISO(addDays(THIS_MON, 8)), events: ["W"], note: "Office Day", plannedGarmentIds: ["g-201"] }
+      ],
+      garments: [
+        { id: "g-201", categoryId: "cat-core", typeId: "t-bbf", name: "NavyBoxerBrief", colour: "Navy", colourHex: "#1E3A8A", description: "Inherited adaptive tint.", eventSequence: "W,W,K", svgMode: "type", tintMode: "inherit", wearHistory: [{ date: toISO(addDays(LAST_MON, 1)), events: ["W"] }] },
+        { id: "g-202", categoryId: "cat-core", typeId: "t-trk", name: "PeacockTrunk", colour: "Peacock", colourHex: "#0D9488", description: "Teal adaptive tint.", eventSequence: "WKG²", svgMode: "type", tintMode: "inherit", wearHistory: [] },
+        { id: "g-203", categoryId: "cat-core", typeId: "t-brf", name: "CharcoalBrief", colour: "Charcoal", colourHex: "#0F172A", description: "Forced original SVG style.", eventSequence: "W,K", svgMode: "type", tintMode: "off", wearHistory: [{ date: toISO(addDays(LAST_MON, 3)), events: ["K"] }] },
+        { id: "g-204", categoryId: "cat-core", typeId: "t-bbf", name: "WhiteBoxerBrief", colour: "White", colourHex: "#F8FAFC", description: "High-contrast dark stroke.", eventSequence: "W,D", svgMode: "type", tintMode: "inherit", wearHistory: [] },
+        { id: "g-205", categoryId: "cat-core", typeId: "t-trk", name: "OliveTrunk", colour: "Olive", colourHex: "#3F6212", description: "Back-view library override.", eventSequence: "K,G", svgMode: "library", svgKey: "trk-b", tintMode: "on", wearHistory: [{ date: toISO(addDays(LAST_MON, 4)), events: ["G"] }] },
+        { id: "g-206", categoryId: "cat-sport", typeId: "t-cmp", name: "SlateCompression", colour: "Slate", colourHex: "#475569", description: "Forced tint override.", eventSequence: "G²", svgMode: "type", tintMode: "on", wearHistory: [] }
+      ]
+    };
+  }
+
+  function parseBackup(text) {
+    const data = JSON.parse(text);
+    const requiredLists = ["events", "garmentTypes", "categoryGroups", "categories", "garments"];
+    if (!data || typeof data.currentVersion !== "string" ||
+        !requiredLists.every(key => Array.isArray(data[key])) ||
+        !data.garments.every(garment => garment && Array.isArray(garment.wearHistory)) ||
+        !["plannedDays", "versionLog"].every(key => data[key] === undefined || Array.isArray(data[key]))) {
+      throw new Error("Not a compatible wardrobe backup.");
+    }
+    const timestamp = typeof data.lastBackupAt === "string" ? Date.parse(data.lastBackupAt) : NaN;
+    return {
+      plannedDays: [],
+      versionLog: [],
+      ...data,
+      lastBackupAt: Number.isFinite(timestamp) && timestamp <= Date.now() ? data.lastBackupAt : null
+    };
+  }
+  const savedWardrobe = localStorage.getItem("wardrobe_oled_v19");
+  let db = savedWardrobe === null ? createSampleData() : parseBackup(savedWardrobe);
+  function persist(data = db) { localStorage.setItem("wardrobe_oled_v19", JSON.stringify(data)); }
+
+  // --- UI State ---
+  let activeTab = "garments";
+  let viewMode = "grouped";
+  let activeGroupFilter = "ALL";
+  let activeEventSort = "NONE";
+  let selectedCalendarDate = null;
+  let collapsedCategories = {};
+  let collapsedWeeks = { 0: true, 1: false, 2: false };
+  let tempPlanGarmentIds = [];
+  let selectedTypeSvgKey = "bbf-f";
+  let selectedGarmentLibKey = "trk-b";
+
+  // --- Helpers ---
+  const SUPER_MAP = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9" };
+  function tokenizeEventSequence(seqStr) {
+    if (!seqStr || !seqStr.trim()) return [];
+    const norm = seqStr.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, ch => SUPER_MAP[ch] || ch);
+    const parts = norm.includes(",") ? norm.split(",") : [norm];
+    const tokens = [];
+    parts.forEach(p => {
+      const rx = /([A-Za-z])(?:\^?(\d+))?/g; let m;
+      while ((m = rx.exec(p.trim())) !== null) tokens.push({ letter: m[1], count: m[2] ? parseInt(m[2], 10) : 1 });
+    });
+    return tokens;
+  }
+  function expandEventSequence(seqStr) {
+    const out = []; tokenizeEventSequence(seqStr).forEach(t => { for (let i = 0; i < t.count; i++) out.push(t.letter); }); return out;
+  }
+  function formatSequenceHtml(seqStr) {
+    return tokenizeEventSequence(seqStr).map(t => t.count > 1 ? `<span class="seq-chip">${t.letter}<sup>${t.count}</sup></span>` : `<span class="seq-chip">${t.letter}</span>`).join("");
+  }
+  function getEventObj(code) { return db.events.find(e => e.code === code) || { code, label: code, color: "#64748B" }; }
+  function getTypeObj(id) { return db.garmentTypes.find(t => t.id === id) || db.garmentTypes[0] || { id: "", name: "Item", shortName: "ITM", svgKey: "", useItemColor: false }; }
+  function getCategoryObj(id) { return db.categories.find(c => c.id === id) || db.categories[0] || { id: "", name: "General", groupId: "" }; }
+  function getGroupObj(id) { return db.categoryGroups.find(g => g.id === id) || { id: "", name: "General", color: "#64748B" }; }
+  function getLastWornDate(g) { return (!g.wearHistory || !g.wearHistory.length) ? null : g.wearHistory.map(w => w.date).sort().reverse()[0]; }
+  function getEventCount(g, codes) {
+    if (!codes || !codes.length) return 0;
+    const logged = (g.wearHistory || []).reduce((s, w) => s + w.events.filter(c => codes.includes(c)).length, 0);
+    const seq = expandEventSequence(g.eventSequence).filter(c => codes.includes(c)).length;
+    return logged + seq;
+  }
+  function sortGarmentsByRotation(list, codes) {
+    return [...list].sort((a, b) => {
+      if (codes && codes.length) {
+        const diff = getEventCount(a, codes) - getEventCount(b, codes);
+        if (diff !== 0) return diff;
+      }
+      return (getLastWornDate(a) || "0000-00-00").localeCompare(getLastWornDate(b) || "0000-00-00");
+    });
+  }
+  function renderGarmentIconHtml(g) {
+    const type = getTypeObj(g.typeId);
+    const mode = g.svgMode || "type";
+    let raw = "";
+    if (mode === "none") return `<span style="font-size:0.65rem;color:var(--muted);font-weight:700;">${type.shortName}</span>`;
+    if (mode === "custom" && g.customSvg) raw = sanitizeSvg(g.customSvg);
+    else if (mode === "library" && g.svgKey) raw = (SVG_LIBRARY.find(i => i.key === g.svgKey) || {}).svg || "";
+    else if (type.svgKey) raw = (SVG_LIBRARY.find(i => i.key === type.svgKey) || {}).svg || "";
+    if (!raw) return `<span style="font-size:0.65rem;color:var(--muted);font-weight:700;">${type.shortName}</span>`;
+    const tint = g.tintMode === "on" ? true : g.tintMode === "off" ? false : !!type.useItemColor;
+    return applyAdaptiveSvgTint(raw, g.colourHex, tint);
+  }
+  function getSequencePrediction(g) {
+    const seq = expandEventSequence(g.eventSequence);
+    if (!seq.length) return { nextExpected: null, lastEvent: null };
+    const total = seq.length + (g.wearHistory ? g.wearHistory.length : 0);
+    let lastEvent = seq[seq.length - 1];
+    if (g.wearHistory && g.wearHistory.length) {
+      const s = [...g.wearHistory].sort((a, b) => b.date.localeCompare(a.date));
+      if (s[0].events.length) lastEvent = s[0].events[s[0].events.length - 1];
+    }
+    return { nextExpected: seq[total % seq.length], lastEvent };
+  }
+
+  // --- Navigation ---
+  function switchTab(name) {
+    activeTab = name;
+    document.querySelectorAll(".tab-pane").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+    document.getElementById(`tab-${name}`).classList.add("active");
+    document.getElementById(`nav-${name}`).classList.add("active");
+    if (name === "garments") renderGarments();
+    if (name === "planner") renderPlanner();
+    if (name === "stats") renderStats();
+    if (name === "settings") renderSettings();
+  }
+
+  // --- Tab 1: Garments ---
+  function renderGarments() {
+    document.getElementById("utilizationStrip").innerHTML = db.categoryGroups.map(grp => {
+      const catIds = db.categories.filter(c => c.groupId === grp.id).map(c => c.id);
+      const items = db.garments.filter(g => catIds.includes(g.categoryId));
+      const active = items.filter(g => (g.wearHistory && g.wearHistory.length) || expandEventSequence(g.eventSequence).length).length;
+      return `<div class="util-pill"><span class="dot" style="background:${grp.color}"></span><strong>${grp.name}:</strong><span>${active}/${items.length}</span></div>`;
+    }).join("");
+
+    document.getElementById("groupPillsRow").innerHTML =
+      `<button class="g-pill ${activeGroupFilter === 'ALL' ? 'active' : ''}" onclick="activeGroupFilter='ALL';renderGarments();">All Groups</button>` +
+      db.categoryGroups.map(g => `<button class="g-pill ${activeGroupFilter === g.id ? 'active' : ''}" onclick="activeGroupFilter='${g.id}';renderGarments();"><span class="dot" style="background:${g.color}"></span>${g.name}</button>`).join("");
+
+    const catSel = document.getElementById("categoryFilter"); const prevCat = catSel.value;
+    const visCats = activeGroupFilter === "ALL" ? db.categories : db.categories.filter(c => c.groupId === activeGroupFilter);
+    catSel.innerHTML = `<option value="ALL">All Categories</option>` + visCats.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+    if (visCats.some(c => c.id === prevCat)) catSel.value = prevCat;
+
+    const evSel = document.getElementById("eventSortFilter");
+    evSel.innerHTML = `<option value="NONE">Sort: Longest Unworn</option>` + db.events.map(e => `<option value="${e.code}">[${e.code}] ${e.label}: Fewest + Unworn</option>`).join("");
+    evSel.value = activeEventSort;
+
+    const q = document.getElementById("searchInput").value.toLowerCase();
+    const catF = catSel.value;
+    const targetEvs = activeEventSort === "NONE" ? [] : [activeEventSort];
+    const filtered = db.garments.filter(g => {
+      const cat = getCategoryObj(g.categoryId);
+      if (activeGroupFilter !== "ALL" && cat.groupId !== activeGroupFilter) return false;
+      if (catF !== "ALL" && g.categoryId !== catF) return false;
+      if (!q) return true;
+      return g.name.toLowerCase().includes(q) || g.colour.toLowerCase().includes(q) || (g.eventSequence || "").toLowerCase().includes(q);
+    });
+    const sorted = sortGarmentsByRotation(filtered, targetEvs);
+    const cont = document.getElementById("garmentListContainer");
+    if (!sorted.length) { cont.innerHTML = `<div class="set-card" style="text-align:center;color:var(--muted);">No garments match filters.</div>`; return; }
+    if (viewMode === "flat") { cont.innerHTML = `<div style="display:flex;flex-direction:column;gap:5px;">${sorted.map(g => buildCard(g, targetEvs)).join("")}</div>`; return; }
+
+    cont.innerHTML = visCats.filter(c => sorted.some(g => g.categoryId === c.id)).map(cat => {
+      const grp = getGroupObj(cat.groupId); const items = sorted.filter(g => g.categoryId === cat.id);
+      const col = !!collapsedCategories[cat.id];
+      return `<div class="cat-section ${col ? 'collapsed' : ''}">
+        <div class="cat-header" onclick="collapsedCategories['${cat.id}']=!collapsedCategories['${cat.id}'];renderGarments();">
+          <div class="cat-header-left"><span class="cat-bar" style="background:${grp.color}"></span><span class="cat-title">${cat.name}</span><span class="group-tag" style="background:${grp.color}">${grp.name}</span></div>
+          <div style="display:flex;align-items:center;gap:6px;"><span style="font-size:0.74rem;color:var(--muted);">${items.length}</span><span class="chevron">▼</span></div>
+        </div>
+        <div class="cat-body">${items.map(g => buildCard(g, targetEvs)).join("")}</div>
+      </div>`;
+    }).join("");
+  }
+
+  function buildCard(g, targetEvs, plannedIds = []) {
+    const type = getTypeObj(g.typeId); const grp = getGroupObj(getCategoryObj(g.categoryId).groupId);
+    const last = getLastWornDate(g); const pred = getSequencePrediction(g);
+    const isPlan = plannedIds.includes(g.id);
+    const activeEv = targetEvs && targetEvs.length ? targetEvs[0] : null;
+    const matchNext = activeEv && pred.nextExpected === activeEv;
+    const repeatWarn = activeEv && pred.lastEvent === activeEv && pred.nextExpected !== activeEv;
+    const badges = db.events.map(e => {
+      const c = getEventCount(g, [e.code]);
+      return `<span class="badge ${c === 0 ? 'zero' : ''}" style="background:${e.color}">${e.code}:${c}</span>`;
+    }).join("");
+    return `<div class="g-card ${isPlan ? 'planned-highlight' : ''}">
+      <div class="g-top"><div class="g-ident">
+        <div class="g-icon" style="border-left:2px solid ${grp.color}">${renderGarmentIconHtml(g)}</div>
+        <span class="swatch" style="background:${g.colourHex}"></span>
+        <span class="g-name">${g.name}</span>
+        <span class="type-pill">${type.shortName}</span>
+        ${isPlan ? `<span class="plan-pill">Planned</span>` : ""}
+        ${matchNext ? `<span class="next-pill">Next:${pred.nextExpected}</span>` : ""}
+        ${repeatWarn ? `<span class="warn-pill">Repeat</span>` : ""}
+      </div></div>
+      <div class="g-mid"><span class="g-desc">${g.colour}${g.description ? " · " + g.description : ""}</span><div class="seq-wrap">${formatSequenceHtml(g.eventSequence)}</div></div>
+      <div class="g-bot">
+        <div class="badges-row">${badges}<span class="last-worn">${last ? last.slice(5) : "Never"}</span></div>
+        <div class="card-btns">
+          <button class="xs" onclick="openGarmentModal('${g.id}')">Edit</button>
+          <button class="xs" onclick="openHistoryModal('${g.id}')">Log(${g.wearHistory.length})</button>
+          <button class="xs primary" onclick="openQuickWearModal('${g.id}')">+Wear</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function clearGarmentFilters() { document.getElementById("searchInput").value = ""; activeGroupFilter = "ALL"; activeEventSort = "NONE"; renderGarments(); }
+  function onEventSortChange() { activeEventSort = document.getElementById("eventSortFilter").value; renderGarments(); }
+  function setViewMode(m) { viewMode = m; document.getElementById("viewGroupedBtn").classList.toggle("active", m === "grouped"); document.getElementById("viewFlatBtn").classList.toggle("active", m === "flat"); renderGarments(); }
+  function toggleAllCategories(c) { db.categories.forEach(cat => collapsedCategories[cat.id] = c); renderGarments(); }
+
+  // --- Tab 2: Vertical Collapsible Planner ---
+  function toggleAllWeeks(c) { [0, 1, 2].forEach(i => collapsedWeeks[i] = c); renderPlanner(); }
+  function renderPlanner() {
+    const labels = ["Last Full Week (Mon–Sun)", "Current Week — Planning", "Next Week — Planning"];
+    const dow = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    let html = "";
+    for (let w = 0; w < 3; w++) {
+      let body = "";
+      for (let d = 0; d < 7; d++) {
+        const dt = addDays(LAST_MON, w * 7 + d); const iso = toISO(dt);
+        const plan = db.plannedDays.find(p => p.date === iso);
+        const worn = [];
+        db.garments.forEach(g => (g.wearHistory || []).forEach((l, idx) => { if (l.date === iso) worn.push({ g, events: l.events, idx }); }));
+        const planHtml = plan && (plan.note || plan.events.length || (plan.plannedGarmentIds || []).length)
+          ? `<div class="plan-box"><div>${plan.note ? `<strong>📌 ${plan.note}</strong> ` : ""}${(plan.events || []).map(c => `<span class="badge" style="background:${getEventObj(c).color}">${c}</span>`).join(" ")}</div>` +
+            (plan.plannedGarmentIds || []).map(gid => {
+              const pg = db.garments.find(x => x.id === gid); if (!pg) return "";
+              const done = worn.some(we => we.g.id === gid);
+              return `<div class="plan-g-row"><span>${pg.name}</span>${done ? `<span style="color:var(--success);font-weight:800;">✓</span>` : `<button class="xs primary" onclick="event.stopPropagation();confirmPlannedWorn('${iso}','${gid}')">Log</button>`}</div>`;
+            }).join("") + `</div>` : "";
+        const wornHtml = worn.map(we => `<div class="worn-row"><span>${we.g.name} ${(we.events || []).map(c => `<span class="badge" style="background:${getEventObj(c).color}">${c}</span>`).join(" ")}</span><button class="xs danger" onclick="event.stopPropagation();removeCalendarWear('${we.g.id}',${we.idx})">✕</button></div>`).join("");
+        body += `<div class="v-day-card ${iso === TODAY_ISO ? 'today' : ''} ${iso === selectedCalendarDate ? 'selected' : ''}" onclick="selectedCalendarDate='${iso}';renderPlanner();">
+          <div class="v-day-top"><div class="v-day-title">${dow[d]} ${dt.getDate()}/${dt.getMonth() + 1} ${iso === TODAY_ISO ? `<span class="today-pill">Today</span>` : ""}</div>${w >= 1 ? `<button class="xs" onclick="event.stopPropagation();openPlanModal('${iso}')">+ Plan</button>` : ""}</div>
+          ${planHtml}${wornHtml}
+        </div>`;
+      }
+      html += `<div class="week-section ${collapsedWeeks[w] ? 'collapsed' : ''}">
+        <div class="week-header" onclick="collapsedWeeks[${w}]=!collapsedWeeks[${w}];renderPlanner();"><strong>${labels[w]}</strong><span class="chevron">▼</span></div>
+        <div class="week-body">${body}</div>
+      </div>`;
+    }
+    document.getElementById("calendarContainer").innerHTML = html;
+    const banner = document.getElementById("plannerSelectedBanner"); const list = document.getElementById("plannerRotationList");
+    if (!selectedCalendarDate) { banner.style.display = "none"; list.innerHTML = ""; return; }
+    const plan = db.plannedDays.find(p => p.date === selectedCalendarDate);
+    const evs = plan ? plan.events : []; const pIds = plan ? (plan.plannedGarmentIds || []) : [];
+    banner.style.display = "flex";
+    banner.innerHTML = `<div><strong>${selectedCalendarDate}</strong> ${evs.length ? "— Sorted for " + evs.join(",") : "— Longest unworn"}</div><button class="xs" onclick="selectedCalendarDate=null;renderPlanner();">✕</button>`;
+    list.innerHTML = sortGarmentsByRotation(db.garments, evs).map(g => buildCard(g, evs, pIds)).join("");
+  }
+  function confirmPlannedWorn(iso, gid) {
+    const g = db.garments.find(x => x.id === gid); const p = db.plannedDays.find(x => x.date === iso);
+    if (g) { g.wearHistory.push({ date: iso, events: p ? [...p.events] : [] }); persist(); renderPlanner(); }
+  }
+  function removeCalendarWear(gid, idx) {
+    const g = db.garments.find(x => x.id === gid);
+    if (g) { g.wearHistory.splice(idx, 1); persist(); renderPlanner(); }
+  }
+
+  // --- Tab 3: Stats ---
+  function renderStats() {
+    const counts = db.events.map(ev => ({ ev, total: db.garments.reduce((s, g) => s + getEventCount(g, [ev.code]), 0) }));
+    const grand = counts.reduce((s, x) => s + x.total, 0) || 1;
+    document.getElementById("statsEventBars").innerHTML = counts.map(({ ev, total }) => {
+      const pct = Math.round((total / grand) * 100);
+      return `<div class="bar-row"><div class="bar-lbl"><span><strong>[${ev.code}]</strong> ${ev.label}</span><span>${total} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${ev.color}"></div></div></div>`;
+    }).join("");
+    let spec = 0, cross = 0, none = 0;
+    db.garments.forEach(g => {
+      const u = new Set([...expandEventSequence(g.eventSequence), ...(g.wearHistory || []).flatMap(w => w.events)]).size;
+      if (u === 0) none++; else if (u === 1) spec++; else cross++;
+    });
+    document.getElementById("statsVersatilitySummary").innerHTML = `<strong>Versatility:</strong> ${spec} specialists (1 event) · ${cross} crossovers (2+ events) · ${none} untagged`;
+
+    const totalItems = db.garments.length || 1;
+    const totalWears = db.garments.reduce((s, g) => s + (g.wearHistory || []).length + expandEventSequence(g.eventSequence).length, 0) || 1;
+    document.getElementById("statsGroupBalance").innerHTML = db.categoryGroups.map(grp => {
+      const cIds = db.categories.filter(c => c.groupId === grp.id).map(c => c.id);
+      const items = db.garments.filter(g => cIds.includes(g.categoryId));
+      const itemPct = Math.round((items.length / totalItems) * 100);
+      const wSum = items.reduce((s, g) => s + (g.wearHistory || []).length + expandEventSequence(g.eventSequence).length, 0);
+      const wearPct = Math.round((wSum / totalWears) * 100);
+      return `<div class="bar-row"><div class="bar-lbl"><span><strong>${grp.name}</strong></span><span>Wardrobe ${itemPct}% vs Wears ${wearPct}%</span></div>
+        <div class="bar-track" style="margin-bottom:2px;"><div class="bar-fill" style="width:${itemPct}%;background:var(--muted)"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${wearPct}%;background:${grp.color}"></div></div></div>`;
+    }).join("");
+
+    document.getElementById("statsCategoryAverages").innerHTML = db.categories.map(cat => {
+      const items = db.garments.filter(g => g.categoryId === cat.id);
+      const wSum = items.reduce((s, g) => s + (g.wearHistory || []).length + expandEventSequence(g.eventSequence).length, 0);
+      return { name: cat.name, avg: items.length ? (wSum / items.length) : 0, count: items.length };
+    }).sort((a, b) => b.avg - a.avg).map(r => `<div class="ref-row"><span><strong>${r.name}</strong> (${r.count} items)</span><span>${r.avg.toFixed(1)} avg/item</span></div>`).join("");
+  }
+
+  // --- Tab 4: Settings ---
+  function renderSettings() {
+    document.getElementById("settingsVerBadge").textContent = "v" + db.currentVersion;
+    document.getElementById("typeRefList").innerHTML = db.garmentTypes.map(t => {
+      const lib = SVG_LIBRARY.find(i => i.key === t.svgKey);
+      const ico = lib ? lib.svg : `<span style="font-size:0.62rem;color:var(--muted);">${t.shortName}</span>`;
+      return `<div class="ref-row">
+        <span style="display:flex;align-items:center;gap:8px;"><span class="g-icon">${ico}</span><span><strong>${t.name}</strong> <span class="type-pill">${t.shortName}</span> ${t.useItemColor ? `<span class="next-pill">Tint</span>` : ""}</span></span>
+        <button class="xs" onclick="openTypeModal('${t.id}')">Edit</button>
+      </div>`;
+    }).join("");
+    document.getElementById("groupRefList").innerHTML = db.categoryGroups.map(g => `<div class="ref-row"><span><span class="dot" style="background:${g.color};margin-right:6px;"></span><strong>${g.name}</strong></span><button class="xs danger" onclick="deleteCategoryGroup('${g.id}')">Del</button></div>`).join("");
+    document.getElementById("newCatGroup").innerHTML = db.categoryGroups.map(g => `<option value="${g.id}">${g.name}</option>`).join("");
+    document.getElementById("catRefList").innerHTML = db.categories.map(c => `<div class="ref-row"><span><strong>${c.name}</strong></span><button class="xs danger" onclick="deleteCategory('${c.id}')">Del</button></div>`).join("");
+    document.getElementById("eventRefList").innerHTML = db.events.map(e => `<div class="ref-row"><span><span class="badge" style="background:${e.color}">${e.code}</span> <strong>${e.label}</strong></span><button class="xs danger" onclick="deleteEventCode('${e.code}')">Del</button></div>`).join("");
+    document.getElementById("versionLogList").innerHTML = (db.versionLog || []).map(v => `<div class="ref-row" style="flex-direction:column;align-items:flex-start;"><div><span class="ver-badge">v${v.version}</span> <span style="font-size:0.7rem;color:var(--muted);">${v.date}</span></div><div style="font-size:0.74rem;">${v.comment}</div></div>`).join("");
+    document.getElementById("bulkDefaultCat").innerHTML = db.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+    document.getElementById("bulkDefaultType").innerHTML = db.garmentTypes.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+  }
+
+  function setAllTypesTint(val) { db.garmentTypes.forEach(t => t.useItemColor = val); persist(); renderSettings(); }
+  function openTypeModal(id) {
+    document.getElementById("editTypeId").value = id || "";
+    const t = id ? getTypeObj(id) : null;
+    document.getElementById("typeModalTitle").textContent = t ? "Edit Garment Type" : "New Garment Type";
+    document.getElementById("tNameInput").value = t ? t.name : "";
+    document.getElementById("tShortInput").value = t ? t.shortName : "";
+    document.getElementById("tUseColorCb").checked = t ? !!t.useItemColor : true;
+    selectedTypeSvgKey = t ? (t.svgKey || "") : "";
+    document.getElementById("deleteTypeBtn").style.display = t ? "inline-flex" : "none";
+    renderTypeIconPicker(); renderTypeSwatchPreview();
+    document.getElementById("typeModal").showModal();
+  }
+  function renderTypeIconPicker() {
+    document.getElementById("tIconPicker").innerHTML =
+      `<div class="svg-tile ${selectedTypeSvgKey === '' ? 'active' : ''}" onclick="selectedTypeSvgKey='';renderTypeIconPicker();renderTypeSwatchPreview();"><span style="padding:8px 0;">None</span><span>No SVG</span></div>` +
+      SVG_LIBRARY.map(i => `<div class="svg-tile ${selectedTypeSvgKey === i.key ? 'active' : ''}" onclick="selectedTypeSvgKey='${i.key}';renderTypeIconPicker();renderTypeSwatchPreview();">${i.svg}<span>${i.label}</span></div>`).join("");
+  }
+  function renderTypeSwatchPreview() {
+    const tint = document.getElementById("tUseColorCb").checked;
+    const raw = (SVG_LIBRARY.find(i => i.key === selectedTypeSvgKey) || {}).svg || "";
+    if (!raw) { document.getElementById("tSwatchPreview").innerHTML = `<span style="font-size:0.74rem;color:var(--muted);">No SVG selected</span>`; return; }
+    const samples = [["Default", null], ["Navy", "#1E3A8A"], ["Peacock", "#0D9488"], ["Black", "#0F172A"], ["White", "#F8FAFC"]];
+    document.getElementById("tSwatchPreview").innerHTML = samples.map(([lbl, hex]) => `<div class="swatch-item">${hex && tint ? applyAdaptiveSvgTint(raw, hex, true) : raw}<span>${lbl}</span></div>`).join("");
+  }
+  function saveType(e) {
+    e.preventDefault();
+    const id = document.getElementById("editTypeId").value;
+    const payload = { name: document.getElementById("tNameInput").value.trim(), shortName: document.getElementById("tShortInput").value.trim().toUpperCase(), svgKey: selectedTypeSvgKey, useItemColor: document.getElementById("tUseColorCb").checked };
+    if (id) { const idx = db.garmentTypes.findIndex(x => x.id === id); if (idx !== -1) db.garmentTypes[idx] = { ...db.garmentTypes[idx], ...payload }; }
+    else db.garmentTypes.push({ id: "t-" + Date.now(), ...payload });
+    persist(); document.getElementById("typeModal").close(); renderSettings();
+  }
+  function deleteCurrentType() {
+    const id = document.getElementById("editTypeId").value;
+    if (!id || db.garmentTypes.length <= 1) return;
+    db.garmentTypes = db.garmentTypes.filter(t => t.id !== id); persist(); document.getElementById("typeModal").close(); renderSettings();
+  }
+
+  // --- Garment Modal ---
+  function openGarmentModal(id) {
+    document.getElementById("gCategorySelect").innerHTML = db.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+    document.getElementById("gTypeSelect").innerHTML = db.garmentTypes.map(t => `<option value="${t.id}">${t.name} [${t.shortName}]</option>`).join("");
+    const g = id ? db.garments.find(x => x.id === id) : null;
+    document.getElementById("garmentModalTitle").textContent = g ? "Edit Garment" : "Add Garment";
+    document.getElementById("editGarmentId").value = g ? g.id : "";
+    if (g) {
+      document.getElementById("gCategorySelect").value = g.categoryId;
+      document.getElementById("gTypeSelect").value = g.typeId;
+      document.getElementById("gNameInput").value = g.name;
+      document.getElementById("gColourInput").value = g.colour;
+      document.getElementById("gHexInput").value = g.colourHex || "#1E3A8A";
+      document.getElementById("gSeqInput").value = g.eventSequence || "";
+      document.getElementById("gDescInput").value = g.description || "";
+      document.getElementById("gSvgMode").value = g.svgMode || "type";
+      document.getElementById("gTintMode").value = g.tintMode || "inherit";
+      selectedGarmentLibKey = g.svgKey || "bbf-f";
+      document.getElementById("gCustomSvg").value = g.customSvg || "";
+      document.getElementById("deleteGarmentBtn").style.display = "inline-flex";
+    } else {
+      document.getElementById("gNameInput").value = ""; document.getElementById("gColourInput").value = "";
+      document.getElementById("gHexInput").value = "#1E3A8A"; document.getElementById("gSeqInput").value = "";
+      document.getElementById("gDescInput").value = ""; document.getElementById("gSvgMode").value = "type";
+      document.getElementById("gTintMode").value = "inherit"; document.getElementById("gCustomSvg").value = "";
+      document.getElementById("deleteGarmentBtn").style.display = "none";
+    }
+    onGarmentSvgModeChange(); document.getElementById("garmentModal").showModal();
+  }
+  function onGarmentSvgModeChange() {
+    const m = document.getElementById("gSvgMode").value;
+    document.getElementById("gLibWrap").style.display = m === "library" ? "block" : "none";
+    document.getElementById("gCustomWrap").style.display = m === "custom" ? "block" : "none";
+    if (m === "library") document.getElementById("gLibPicker").innerHTML = SVG_LIBRARY.map(i => `<div class="svg-tile ${selectedGarmentLibKey === i.key ? 'active' : ''}" onclick="selectedGarmentLibKey='${i.key}';onGarmentSvgModeChange();">${i.svg}<span>${i.label}</span></div>`).join("");
+    updateGarmentModalPreview();
+  }
+  function updateGarmentModalPreview() {
+    const temp = { typeId: document.getElementById("gTypeSelect").value, colourHex: document.getElementById("gHexInput").value, svgMode: document.getElementById("gSvgMode").value, svgKey: selectedGarmentLibKey, customSvg: document.getElementById("gCustomSvg").value, tintMode: document.getElementById("gTintMode").value };
+    document.getElementById("gLivePreview").innerHTML = renderGarmentIconHtml(temp);
+  }
+  function saveGarment(e) {
+    e.preventDefault();
+    const id = document.getElementById("editGarmentId").value;
+    const payload = {
+      categoryId: document.getElementById("gCategorySelect").value,
+      typeId: document.getElementById("gTypeSelect").value,
+      name: document.getElementById("gNameInput").value.trim(),
+      colour: document.getElementById("gColourInput").value.trim(),
+      colourHex: document.getElementById("gHexInput").value,
+      eventSequence: document.getElementById("gSeqInput").value.trim(),
+      description: document.getElementById("gDescInput").value.trim(),
+      svgMode: document.getElementById("gSvgMode").value,
+      svgKey: selectedGarmentLibKey,
+      customSvg: sanitizeSvg(document.getElementById("gCustomSvg").value.trim()),
+      tintMode: document.getElementById("gTintMode").value
+    };
+    if (id) { const idx = db.garments.findIndex(x => x.id === id); if (idx !== -1) db.garments[idx] = { ...db.garments[idx], ...payload }; }
+    else db.garments.push({ id: "g-" + Date.now(), ...payload, wearHistory: [] });
+    persist(); document.getElementById("garmentModal").close(); renderGarments();
+  }
+  function deleteCurrentGarment() {
+    const id = document.getElementById("editGarmentId").value;
+    if (!id) return; db.garments = db.garments.filter(g => g.id !== id); persist(); document.getElementById("garmentModal").close(); renderGarments();
+  }
+
+  // --- Wear, History, Plan & Ref CRUD ---
+  function openQuickWearModal(preId) {
+    document.getElementById("wearDateInput").value = (activeTab === "planner" && selectedCalendarDate) ? selectedCalendarDate : TODAY_ISO;
+    syncWearModalForDate(preId); document.getElementById("wearModal").showModal();
+  }
+  function syncWearModalForDate(preId) {
+    const iso = document.getElementById("wearDateInput").value;
+    const plan = db.plannedDays.find(p => p.date === iso);
+    const pIds = plan ? (plan.plannedGarmentIds || []) : [];
+    const pEvs = plan ? (plan.events || []) : [];
+    const sorted = [...db.garments].sort((a, b) => (pIds.includes(b.id) ? 1 : 0) - (pIds.includes(a.id) ? 1 : 0));
+    const sel = document.getElementById("wearGarmentSelect");
+    sel.innerHTML = sorted.map(g => `<option value="${g.id}">${pIds.includes(g.id) ? '📌 [Planned] ' : ''}${g.name} (${g.colour})</option>`).join("");
+    if (preId) sel.value = preId;
+    document.getElementById("wearEventChips").innerHTML = db.events.map(e => `<label class="ev-chip"><input type="checkbox" name="wearEvCb" value="${e.code}" ${pEvs.includes(e.code) ? 'checked' : ''} /><span class="badge" style="background:${e.color}">${e.code}</span>${e.label}</label>`).join("");
+  }
+  function saveWearLog(e) {
+    e.preventDefault();
+    const g = db.garments.find(x => x.id === document.getElementById("wearGarmentSelect").value);
+    const date = document.getElementById("wearDateInput").value;
+    const events = Array.from(document.querySelectorAll('input[name="wearEvCb"]:checked')).map(c => c.value);
+    if (g) { g.wearHistory.push({ date, events }); persist(); }
+    document.getElementById("wearModal").close();
+    if (activeTab === "garments") renderGarments();
+    if (activeTab === "planner") renderPlanner();
+    if (activeTab === "stats") renderStats();
+  }
+  function openHistoryModal(gid) {
+    const g = db.garments.find(x => x.id === gid);
+    document.getElementById("histModalTitle").textContent = g.name;
+    document.getElementById("histSummary").innerHTML = `Logged: <strong>${g.wearHistory.length}</strong> · Seq: ${formatSequenceHtml(g.eventSequence) || "None"}`;
+    const list = g.wearHistory.map((l, idx) => ({ ...l, idx })).sort((a, b) => b.date.localeCompare(a.date));
+    document.getElementById("histList").innerHTML = list.length ? list.map(i => `<div class="hist-item"><span><strong>${i.date}</strong> ${i.events.map(c => `<span class="badge" style="background:${getEventObj(c).color}">${c}</span>`).join(" ")}</span><button class="xs danger" onclick="deleteWearEntry('${g.id}',${i.idx})">Delete</button></div>`).join("") : `<div style="padding:12px;color:var(--muted);text-align:center;">No wear logs yet.</div>`;
+    document.getElementById("historyModal").showModal();
+  }
+  function deleteWearEntry(gid, idx) {
+    const g = db.garments.find(x => x.id === gid); if (!g) return;
+    g.wearHistory.splice(idx, 1); persist(); openHistoryModal(gid); renderGarments();
+  }
+  function openPlanModal(iso) {
+    document.getElementById("planDateInput").value = iso;
+    document.getElementById("planModalTitle").textContent = `Plan ${iso}`;
+    const p = db.plannedDays.find(x => x.date === iso);
+    document.getElementById("planNoteInput").value = p ? p.note : "";
+    tempPlanGarmentIds = p ? [...(p.plannedGarmentIds || [])] : [];
+    document.getElementById("planEventChips").innerHTML = db.events.map(e => `<label class="ev-chip"><input type="checkbox" name="planEvCb" value="${e.code}" ${p && p.events.includes(e.code) ? 'checked' : ''} /><span class="badge" style="background:${e.color}">${e.code}</span>${e.label}</label>`).join("");
+    document.getElementById("planGarmentChecklist").innerHTML = db.garments.map(g => `<label class="plan-g-opt"><span><input type="checkbox" ${tempPlanGarmentIds.includes(g.id) ? 'checked' : ''} onchange="if(this.checked){if(!tempPlanGarmentIds.includes('${g.id}'))tempPlanGarmentIds.push('${g.id}')}else{tempPlanGarmentIds=tempPlanGarmentIds.filter(x=>x!=='${g.id}')}" /> ${g.name}</span><span style="font-size:0.7rem;color:var(--muted);">${g.colour}</span></label>`).join("");
+    document.getElementById("planModal").showModal();
+  }
+  function saveDayPlan(e) {
+    e.preventDefault();
+    const iso = document.getElementById("planDateInput").value;
+    const note = document.getElementById("planNoteInput").value.trim();
+    const events = Array.from(document.querySelectorAll('input[name="planEvCb"]:checked')).map(c => c.value);
+    db.plannedDays = db.plannedDays.filter(p => p.date !== iso);
+    if (note || events.length || tempPlanGarmentIds.length) db.plannedDays.push({ date: iso, note, events, plannedGarmentIds: [...tempPlanGarmentIds] });
+    persist(); document.getElementById("planModal").close(); renderPlanner();
+  }
+  function clearDayPlan() { db.plannedDays = db.plannedDays.filter(p => p.date !== document.getElementById("planDateInput").value); persist(); document.getElementById("planModal").close(); renderPlanner(); }
+  function addCategoryGroup() { const n = document.getElementById("newGroupName").value.trim(); if (!n) return; db.categoryGroups.push({ id: "cg-" + Date.now(), name: n, color: document.getElementById("newGroupColor").value }); document.getElementById("newGroupName").value = ""; persist(); renderSettings(); }
+  function deleteCategoryGroup(id) { if (db.categoryGroups.length <= 1) return; db.categoryGroups = db.categoryGroups.filter(g => g.id !== id); persist(); renderSettings(); }
+  function addCategory() { const n = document.getElementById("newCatName").value.trim(); if (!n) return; db.categories.push({ id: "cat-" + Date.now(), name: n, groupId: document.getElementById("newCatGroup").value }); document.getElementById("newCatName").value = ""; persist(); renderSettings(); }
+  function deleteCategory(id) { if (db.categories.length <= 1) return; db.categories = db.categories.filter(c => c.id !== id); persist(); renderSettings(); }
+  function addEventCode() { const c = document.getElementById("newEvCode").value.trim(); const l = document.getElementById("newEvLabel").value.trim(); if (!c || !l) return; db.events = db.events.filter(e => e.code !== c); db.events.push({ code: c, label: l, color: document.getElementById("newEvColor").value }); persist(); renderSettings(); }
+  function deleteEventCode(c) { db.events = db.events.filter(e => e.code !== c); persist(); renderSettings(); }
+  function incrementVersionLog() {
+    const comment = document.getElementById("verLogComment").value.trim(); if (!comment) return;
+    let [maj, min, pat] = db.currentVersion.split(".").map(Number);
+    const t = document.getElementById("verBumpType").value;
+    if (t === "major") { maj++; min = 0; pat = 0; } else if (t === "minor") { min++; pat = 0; } else pat++;
+    db.currentVersion = `${maj}.${min}.${pat}`;
+    db.versionLog.unshift({ version: db.currentVersion, date: TODAY_ISO, comment });
+    document.getElementById("verLogComment").value = ""; persist(); renderSettings(); renderGarments();
+  }
+  function runBulkTextImport() {
+    const raw = document.getElementById("bulkImportText").value;
+    const catId = document.getElementById("bulkDefaultCat").value;
+    const typeId = document.getElementById("bulkDefaultType").value;
+    const rx = /([^,()]+?)\s*\(([^)]+)\)/g; let m; const created = [];
+    while ((m = rx.exec(raw)) !== null) {
+      const name = m[1].trim(); const seq = m[2].trim(); if (!name) continue;
+      const g = { id: "g-" + Date.now() + Math.floor(Math.random() * 999), categoryId: catId, typeId, name, colour: "Default", colourHex: "#475569", description: "", eventSequence: seq, svgMode: "type", tintMode: "inherit", wearHistory: [] };
+      db.garments.push(g); created.push(g);
+    }
+    if (!created.length) return;
+    persist(); document.getElementById("bulkImportText").value = "";
+    document.getElementById("bulkImportResults").innerHTML = created.map(g => `<div class="ref-row"><span><strong>${g.name}</strong> ${formatSequenceHtml(g.eventSequence)}</span><button class="xs" onclick="openGarmentModal('${g.id}')">Quick Edit</button></div>`).join("");
+  }
+  function openBackupSettings() {
+    switchTab("settings");
+    document.getElementById("backupSettings").scrollIntoView();
+    document.getElementById("exportBackupButton").focus({ preventScroll: true });
+  }
+  function renderBackupStatus() {
+    const day = 86400000;
+    const timestamp = Date.parse(db.lastBackupAt);
+    const age = Date.now() - timestamp;
+    const hasBackup = Number.isFinite(age) && age >= 0;
+    const days = Math.floor(age / day);
+    const status = !hasBackup ? "missing" : age > 14 * day ? "overdue" : age >= 7 * day ? "warning" : "recent";
+    const label = !hasBackup ? "Never backed up" : days === 0 ? "Backup today" : `Backup ${days}d ago`;
+    const detail = hasBackup ? `Last backup export: ${new Date(timestamp).toLocaleString()}.` : "No backup export recorded.";
+    const button = document.getElementById("headerBackupStatus");
+    button.dataset.status = status;
+    button.title = `${detail} Open Data & Backups.`;
+    button.setAttribute("aria-label", `${label}. ${button.title}`);
+    document.getElementById("headerBackupText").textContent = label;
+    document.getElementById("headerBackupIcon").textContent = status === "recent" ? "\u2713" : "\u26a0";
+    document.getElementById("lastBackupDetails").textContent = detail;
+  }
+  function showBackupFeedback(message, result) {
+    const status = document.getElementById("backupStatus");
+    status.dataset.result = result;
+    status.textContent = message;
+  }
+  function exportJSON() {
+    const now = new Date();
+    const exportedAt = now.toISOString();
+    const version = document.getElementById("appVersionBadge").textContent;
+    const updated = { ...db, lastBackupAt: exportedAt };
+    const link = document.createElement("a");
+    let url;
+    try {
+      const payload = { ...updated, appVersion: version, exportedAt };
+      url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+      link.href = url;
+      link.download = `wardrobe-${version}-backup-${toISO(now)}.json`;
+      document.body.appendChild(link);
+      link.click();
+    } catch (error) {
+      console.error("Wardrobe backup export failed:", error);
+      showBackupFeedback("Couldn't export the backup. The last backup time has not changed.", "error");
+      return;
+    } finally {
+      link.remove();
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    try {
+      persist(updated);
+      db = updated;
+    } catch (error) {
+      console.error("Wardrobe backup time couldn't be saved:", error);
+      showBackupFeedback("Download requested, but the last backup time couldn't be saved. Check that the file was saved.", "error");
+      return;
+    }
+    renderBackupStatus();
+    showBackupFeedback("Backup JSON download requested. Check that the file was saved.", "success");
+  }
+  async function importJSON(e) {
+    const input = e.target;
+    const file = input.files[0];
+    if (!file) return;
+    input.value = "";
+    try {
+      const restored = parseBackup(await file.text());
+      persist(restored);
+      db = restored;
+    } catch (error) {
+      console.error("Wardrobe backup restore failed:", error);
+      showBackupFeedback("Couldn't restore the backup. Your saved wardrobe was not changed.", "error");
+      return;
+    }
+    renderBackupStatus();
+    renderGarments();
+    renderSettings();
+    showBackupFeedback("Wardrobe backup restored.", "success");
+  }
+  function resetSampleData() {
+    if (!confirm("Replace the current wardrobe with sample data?")) return;
+    const sample = createSampleData();
+    try {
+      persist(sample);
+      db = sample;
+    } catch (error) {
+      console.error("Wardrobe sample data couldn't be loaded:", error);
+      showBackupFeedback("Couldn't load sample data. Your saved wardrobe was not changed.", "error");
+      return;
+    }
+    renderBackupStatus();
+    renderGarments();
+    renderSettings();
+    showBackupFeedback("Sample data loaded.", "success");
+  }
+
+  renderBackupStatus();
+  setInterval(renderBackupStatus, 60000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) renderBackupStatus();
+  });
+  renderGarments();
+</script>
+<script>
+  if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || reloading) return;
+      reloading = true;
+      location.reload();
+    });
+    window.addEventListener("load", async () => {
+      try {
+        const registration = await navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" });
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible" && navigator.onLine) {
+            registration.update().catch(error => console.warn("Wardrobe app update check failed:", error));
+          }
+        });
+      } catch (error) {
+        console.error("Wardrobe offline setup failed:", error);
+      }
+    });
+  }
+</script>
+</body>
+</html>
