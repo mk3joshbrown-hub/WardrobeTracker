@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.9.6)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.9.8)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -218,7 +218,11 @@
     .v-day-title { font-weight: 700; font-size: 0.84rem; display: flex; align-items: center; gap: 6px; }
     .today-pill { font-size: 0.62rem; font-weight: 800; background: var(--primary); color: var(--primary-text); padding: 1px 6px; border-radius: 999px; }
     .plan-box { background: var(--warn-soft); border: 1px dashed rgba(251,191,36,0.45); border-radius: 6px; padding: 6px 8px; font-size: 0.74rem; display: flex; flex-direction: column; gap: 4px; }
-    .plan-g-row { display: flex; justify-content: space-between; align-items: center; background: rgba(11,15,23,0.55); padding: 3px 6px; border-radius: 5px; gap: 6px; }
+    .plan-g-row { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; gap: 8px; min-height: 52px; font-size: 0.82rem; }
+    .plan-g-row.done { border-color: rgba(52,211,153,0.5); }
+    .plan-done { color: var(--success); font-weight: 800; font-size: 1.1rem; min-width: 44px; text-align: center; }
+    .plan-toggle { border-color: var(--warn); color: var(--warn); }
+    .plan-toggle.on { background: var(--warn); border-color: var(--warn); color: #0B0F17; font-weight: 800; }
     .worn-row { display: flex; justify-content: space-between; align-items: center; background: var(--surface-alt); border: 1px solid var(--border); padding: 4px 7px; border-radius: 5px; font-size: 0.75rem; gap: 6px; }
     .selected-banner {
       background: var(--primary-soft); border: 1px solid rgba(56,189,248,0.4); color: var(--text);
@@ -315,7 +319,7 @@
     .plan-g-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
     .plan-g-head label { margin: 0; }
     .plan-g-tools { display: flex; gap: 6px; flex-shrink: 0; }
-    .plan-count { font-size: 0.7rem; font-weight: 700; color: var(--muted); background: var(--surface-alt); border: 1px solid var(--border); padding: 1px 7px; border-radius: 999px; }
+    .plan-count { font-size: 0.7rem; font-weight: 700; color: var(--muted); background: var(--surface-alt); border: 1px solid var(--border); padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
     .plan-count.on { color: var(--primary-text); background: var(--primary); border-color: var(--primary); }
     .plan-selected { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     .plan-selected:empty { display: none; }
@@ -337,7 +341,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.6</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.8</span></div>
       <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
         <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
         <span id="headerBackupText">Never backed up</span>
@@ -1006,7 +1010,7 @@
     }).join("");
   }
 
-  function buildCard(g, targetEvs, plannedIds = []) {
+  function buildCard(g, targetEvs, plannedIds = [], planDate = null) {
     const type = getTypeObj(g.typeId); const grp = getGroupObj(getCategoryObj(g.categoryId).groupId);
     const last = getLastWornDate(g); const pred = getSequencePrediction(g);
     const isPlan = plannedIds.includes(g.id);
@@ -1031,6 +1035,7 @@
       <div class="g-bot">
         <div class="badges-row">${badges}<span class="last-worn">${last ? last.slice(5) : "Never"}</span></div>
         <div class="card-btns">
+          ${planDate ? `<button type="button" class="xs plan-toggle${isPlan ? " on" : ""}" data-plan-toggle="${escapeHtml(g.id)}" aria-pressed="${isPlan}" aria-label="${isPlan ? "Remove" : "Add"} ${escapeHtml(g.name)} ${isPlan ? "from" : "to"} plan">${isPlan ? "✓ Planned" : "+ Plan"}</button>` : ""}
           <button class="xs" onclick="openGarmentModal('${g.id}')">Edit</button>
           <button class="xs" onclick="openHistoryModal('${g.id}')">Log(${g.wearHistory.length})</button>
           <button class="xs primary" onclick="openQuickWearModal('${g.id}')">+Wear</button>
@@ -1058,11 +1063,11 @@
         const worn = [];
         db.garments.forEach(g => (g.wearHistory || []).forEach((l, idx) => { if (l.date === iso) worn.push({ g, events: l.events, idx }); }));
         const planHtml = plan && (plan.note || plan.events.length || (plan.plannedGarmentIds || []).length)
-          ? `<div class="plan-box"><div>${plan.note ? `<strong>📌 ${plan.note}</strong> ` : ""}${(plan.events || []).map(c => `<span class="badge" style="background:${getEventObj(c).color}">${c}</span>`).join(" ")}</div>` +
+          ? `<div class="plan-box"><div>${plan.note ? `<strong>📌 ${escapeHtml(plan.note)}</strong> ` : ""}${(plan.events || []).map(c => `<span class="badge" style="background:${getEventObj(c).color}">${c}</span>`).join(" ")}</div>` +
             (plan.plannedGarmentIds || []).map(gid => {
               const pg = db.garments.find(x => x.id === gid); if (!pg) return "";
               const done = worn.some(we => we.g.id === gid);
-              return `<div class="plan-g-row"><span>${pg.name}</span>${done ? `<span style="color:var(--success);font-weight:800;">✓</span>` : `<button class="xs primary" onclick="event.stopPropagation();confirmPlannedWorn('${iso}','${gid}')">Log</button>`}</div>`;
+              return `<div class="plan-g-row${done ? " done" : ""}">${garmentIdentHtml(pg)}${done ? `<span class="plan-done" aria-label="Worn">✓</span>` : `<button class="xs primary" onclick="event.stopPropagation();confirmPlannedWorn('${iso}','${gid}')">Log</button>`}</div>`;
             }).join("") + `</div>` : "";
         const wornHtml = worn.map(we => `<div class="worn-row"><span>${we.g.name} ${(we.events || []).map(c => `<span class="badge" style="background:${getEventObj(c).color}">${c}</span>`).join(" ")}</span><button class="xs danger" onclick="event.stopPropagation();removeCalendarWear('${we.g.id}',${we.idx})">✕</button></div>`).join("");
         body += `<div class="v-day-card ${iso === TODAY_ISO ? 'today' : ''} ${iso === selectedCalendarDate ? 'selected' : ''}" onclick="selectedCalendarDate='${iso}';renderPlanner();">
@@ -1080,10 +1085,25 @@
     if (!selectedCalendarDate) { banner.style.display = "none"; list.innerHTML = ""; return; }
     const plan = db.plannedDays.find(p => p.date === selectedCalendarDate);
     const evs = plan ? plan.events : []; const pIds = plan ? (plan.plannedGarmentIds || []) : [];
+    const canPlan = selectedCalendarDate >= toISO(addDays(LAST_MON, 7));
+    const dateLabel = new Date(`${selectedCalendarDate}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
     banner.style.display = "flex";
-    banner.innerHTML = `<div><strong>${selectedCalendarDate}</strong> ${evs.length ? "— Sorted for " + evs.join(",") : "— Longest unworn"}</div><button class="xs" onclick="selectedCalendarDate=null;renderPlanner();">✕</button>`;
-    list.innerHTML = sortGarmentsByRotation(db.garments, evs).map(g => buildCard(g, evs, pIds)).join("");
+    banner.innerHTML = `<div><strong>${canPlan ? "Planning " : ""}${escapeHtml(dateLabel)}</strong> ${evs.length ? "— Sorted for " + escapeHtml(evs.join(",")) : "— Longest unworn"}${canPlan ? ` · <span class="plan-count${pIds.length ? " on" : ""}">${pIds.length} planned</span>` : ""}</div><button class="xs" aria-label="Close selected date" onclick="selectedCalendarDate=null;renderPlanner();">✕</button>`;
+    list.innerHTML = sortGarmentsByRotation(db.garments, evs).map(g => buildCard(g, evs, pIds, canPlan ? selectedCalendarDate : null)).join("");
   }
+  function toggleQuickPlan(iso, gid) {
+    let plan = db.plannedDays.find(p => p.date === iso);
+    if (!plan) { plan = { date: iso, note: "", events: [], plannedGarmentIds: [] }; db.plannedDays.push(plan); }
+    const ids = plan.plannedGarmentIds || (plan.plannedGarmentIds = []);
+    const idx = ids.indexOf(gid);
+    if (idx >= 0) ids.splice(idx, 1); else ids.push(gid);
+    if (!plan.note && !plan.events.length && !ids.length) db.plannedDays = db.plannedDays.filter(p => p !== plan);
+    persist(); renderPlanner();
+  }
+  document.getElementById("plannerRotationList").addEventListener("click", e => {
+    const btn = e.target.closest("[data-plan-toggle]"); if (!btn || !selectedCalendarDate) return;
+    toggleQuickPlan(selectedCalendarDate, btn.dataset.planToggle);
+  });
   function confirmPlannedWorn(iso, gid) {
     const g = db.garments.find(x => x.id === gid); const p = db.plannedDays.find(x => x.date === iso);
     if (g) { g.wearHistory.push({ date: iso, events: p ? [...p.events] : [] }); persist(); renderPlanner(); }
@@ -1317,6 +1337,14 @@
     document.getElementById("planModal").showModal();
   }
   let planCollapsedCats = {};
+  function garmentIdentHtml(g) {
+    const grp = getGroupObj(getCategoryObj(g.categoryId).groupId);
+    return `<div class="g-icon" style="border-left:2px solid ${escapeHtml(grp.color)}">${renderGarmentIconHtml(g)}</div>
+          <span class="swatch" style="background:${escapeHtml(g.colourHex)}"></span>
+          <span class="plan-g-text"><span class="g-name">${escapeHtml(g.name)}</span><span class="plan-g-colour">${escapeHtml(g.colour)}</span></span>
+          <span class="type-pill">${escapeHtml(getTypeObj(g.typeId).shortName)}</span>`;
+  }
+
   function renderPlanGarmentChecklist() {
     const q = document.getElementById("planGarmentSearch").value.trim().toLowerCase();
     const matches = g => !q || [g.name, g.colour, getTypeObj(g.typeId).name, getTypeObj(g.typeId).shortName].some(v => String(v || "").toLowerCase().includes(q));
@@ -1331,10 +1359,7 @@
         const on = tempPlanGarmentIds.includes(g.id);
         return `<label class="plan-g-item${on ? " selected" : ""}">
           <input type="checkbox" data-garment-id="${escapeHtml(g.id)}" ${on ? "checked" : ""} aria-label="Plan ${escapeHtml(g.name)}" />
-          <div class="g-icon" style="border-left:2px solid ${escapeHtml(grp.color)}">${renderGarmentIconHtml(g)}</div>
-          <span class="swatch" style="background:${escapeHtml(g.colourHex)}"></span>
-          <span class="plan-g-text"><span class="g-name">${escapeHtml(g.name)}</span><span class="plan-g-colour">${escapeHtml(g.colour)}</span></span>
-          <span class="type-pill">${escapeHtml(getTypeObj(g.typeId).shortName)}</span>
+          ${garmentIdentHtml(g)}
         </label>`;
       }).join("");
       return `<div class="cat-section${collapsed ? " collapsed" : ""}">
