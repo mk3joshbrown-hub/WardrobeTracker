@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.10.1)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.10.2)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -302,23 +302,23 @@
     .colour-swatch[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
     .colour-hint { font-size: 0.68rem; color: var(--muted); margin-top: 4px; }
     .inline-form { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-    .svg-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+    .svg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
     .svg-tile {
       background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 5px 3px;
-      display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; text-align: center; min-width: 0;
     }
     .svg-tile.active { border-color: var(--primary); background: var(--primary-soft); }
     .svg-tile svg { width: 32px; height: 28px; display: block; }
-    .svg-tile span { font-size: 0.6rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .svg-tile span { font-size: 0.6rem; color: var(--muted); overflow-wrap: anywhere; max-width: 100%; }
     .library-icon-tools { margin-top: 8px; }
     .library-icon-tools input { flex: 1; min-width: 0; }
     .library-icon-gallery {
-      grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: min(52vh, 360px);
+      max-height: min(52vh, 360px);
       overflow-y: auto; padding: 3px; margin-bottom: 8px;
     }
-    .library-icon-gallery .svg-tile { min-width: 0; min-height: 84px; padding: 8px 6px; justify-content: flex-start; }
+    .library-icon-gallery .svg-tile { min-height: 84px; padding: 8px 6px; justify-content: flex-start; }
     .library-icon-gallery .svg-tile svg { width: 48px; height: 42px; }
-    .library-icon-gallery .library-icon-label { color: var(--text); font-size: 0.72rem; white-space: normal; overflow-wrap: anywhere; }
+    .library-icon-gallery .library-icon-label { color: var(--text); font-size: 0.72rem; }
     .library-icon-gallery .svg-tile:focus-visible { outline: 2px solid var(--primary); }
     .library-icon-gallery .plan-empty { grid-column: 1 / -1; }
     #libraryIconStatus { color: var(--text); }
@@ -413,7 +413,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.10.1</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.10.2</span></div>
       <div class="header-backup-row">
         <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
           <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
@@ -1305,14 +1305,28 @@
     const inherited = new Set(["inherit", "unset"]);
     const cutoutFill = "#0b0f17";
     const paint = (element, attribute) => element.getAttribute(attribute)?.trim().toLowerCase();
-    const hasFilledShapes = [...svg.querySelectorAll("path, rect, circle, ellipse, polyline, polygon")].some(shape => {
+    const effectivePaint = (shape, attribute, fallback) => {
       for (let element = shape; element; element = element.parentElement) {
-        const fill = paint(element, "fill");
-        if (fill && !inherited.has(fill)) return !unpainted.has(fill) && fill !== cutoutFill;
+        const value = paint(element, attribute);
+        if (value && !inherited.has(value)) return value;
       }
-      return true; // SVG defaults to a visible black fill.
-    });
-    const stroke = hasFilledShapes ? getAdaptiveStroke(safeHex) : safeHex;
+      return fallback;
+    };
+    const shapes = [...svg.querySelectorAll("path, rect, circle, ellipse, line, polyline, polygon")];
+    const hasFill = shape => {
+      const fill = effectivePaint(shape, "fill", "black");
+      return shape.localName !== "line" && !unpainted.has(fill) && fill !== cutoutFill;
+    };
+    const isBlack = /^#(?:000|000000)$/.test(safeHex);
+    const addOutline = isBlack && !shapes.some(shape => !unpainted.has(effectivePaint(shape, "stroke", "none")));
+    const stroke = isBlack ? "#FFFFFF" : shapes.some(hasFill) ? getAdaptiveStroke(safeHex) : safeHex;
+    if (addOutline) {
+      for (const shape of shapes.filter(hasFill)) {
+        shape.setAttribute("stroke", stroke);
+        shape.setAttribute("stroke-width", "1");
+        shape.setAttribute("vector-effect", "non-scaling-stroke");
+      }
+    }
     for (const element of [svg, ...svg.querySelectorAll("[fill], [stroke]")]) {
       const fill = paint(element, "fill");
       const outline = paint(element, "stroke");
@@ -2144,7 +2158,7 @@
     const tint = document.getElementById("tUseColorCb").checked;
     const raw = getLibraryIcon(selectedTypeSvgKey)?.svg || "";
     if (!raw) { document.getElementById("tSwatchPreview").innerHTML = `<span style="font-size:0.74rem;color:var(--muted);">No SVG selected</span>`; return; }
-    const samples = [["Default", null], ["Navy", "#1E3A8A"], ["Peacock", "#0D9488"], ["Black", "#0F172A"], ["White", "#F8FAFC"]];
+    const samples = [["Default", null], ["Navy", "#1E3A8A"], ["Peacock", "#0D9488"], ["Black", "#000000"], ["White", "#F8FAFC"]];
     document.getElementById("tSwatchPreview").innerHTML = samples.map(([lbl, hex]) => `<div class="swatch-item">${hex && tint ? applyAdaptiveSvgTint(raw, hex, true) : raw}<span>${lbl}</span></div>`).join("");
   }
   function saveType(e) {
