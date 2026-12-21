@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.10.2)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.10.3)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -310,17 +310,24 @@
     .svg-tile.active { border-color: var(--primary); background: var(--primary-soft); }
     .svg-tile svg { width: 32px; height: 28px; display: block; }
     .svg-tile span { font-size: 0.6rem; color: var(--muted); overflow-wrap: anywhere; max-width: 100%; }
+    .library-icon-browser { overflow-y: auto; padding: 3px; }
+    .library-icon-browser > .svg-tile { width: 100%; }
+    .library-icon-group { margin: 0 0 6px; }
+    .library-icon-group summary {
+      padding: 8px; min-height: 36px; border: 1px solid var(--border); border-radius: 7px;
+      background: var(--bg); font-size: 0.8rem; cursor: pointer;
+    }
+    .library-icon-group summary span { color: var(--muted); }
+    .library-icon-browser :is(summary, .svg-tile):focus-visible { outline: 2px solid var(--primary); }
     .library-icon-tools { margin-top: 8px; }
     .library-icon-tools input { flex: 1; min-width: 0; }
     .library-icon-gallery {
       max-height: min(52vh, 360px);
-      overflow-y: auto; padding: 3px; margin-bottom: 8px;
+      margin-bottom: 8px;
     }
     .library-icon-gallery .svg-tile { min-height: 84px; padding: 8px 6px; justify-content: flex-start; }
     .library-icon-gallery .svg-tile svg { width: 48px; height: 42px; }
     .library-icon-gallery .library-icon-label { color: var(--text); font-size: 0.72rem; }
-    .library-icon-gallery .svg-tile:focus-visible { outline: 2px solid var(--primary); }
-    .library-icon-gallery .plan-empty { grid-column: 1 / -1; }
     #libraryIconStatus { color: var(--text); }
     .swatch-strip { display: flex; gap: 8px; align-items: center; background: var(--bg); border: 1px solid var(--border); padding: 8px; border-radius: 8px; margin-top: 6px; overflow-x: auto; }
     .swatch-item { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.64rem; color: var(--muted); }
@@ -413,7 +420,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.10.2</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.10.3</span></div>
       <div class="header-backup-row">
         <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
           <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
@@ -586,7 +593,7 @@
           </div>
           <p id="libraryIconCount" class="colour-hint" role="status"></p>
           <div id="libraryIconStatus" class="form-status" role="status"></div>
-          <div id="libraryIconGallery" class="svg-grid library-icon-gallery" role="group" aria-label="SVG icon gallery"></div>
+          <div id="libraryIconGallery" class="library-icon-browser library-icon-gallery" role="group" aria-label="SVG icon gallery"></div>
         </details>
       </div>
 
@@ -747,8 +754,8 @@
       </div>
     </div>
     <div id="gLibWrap" class="f-group" style="display:none;">
-      <label>Choose Library Icon (Front or Back)</label>
-      <div id="gLibPicker" class="svg-grid" style="max-height:140px; overflow-y:auto;"></div>
+      <label id="gLibPickerLabel">Choose Library Icon (Front or Back)</label>
+      <div id="gLibPicker" class="library-icon-browser" role="group" aria-labelledby="gLibPickerLabel" style="max-height:140px;"></div>
     </div>
     <div id="gCustomWrap" class="f-group" style="display:none;">
       <label>Custom SVG Markup</label>
@@ -785,8 +792,8 @@
       </label>
     </div>
     <div class="f-group">
-      <label>Select Library Icon or No SVG</label>
-      <div id="tIconPicker" class="svg-grid" style="max-height:175px; overflow-y:auto;"></div>
+      <label id="tIconPickerLabel">Select Library Icon or No SVG</label>
+      <div id="tIconPicker" class="library-icon-browser" role="group" aria-labelledby="tIconPickerLabel" style="max-height:175px;"></div>
     </div>
     <div class="f-group">
       <label>Multi-Swatch Live Preview</label>
@@ -2043,17 +2050,54 @@
     dialog.showModal();
     document.getElementById("libraryIconName").focus();
   }
+  const LIBRARY_ICON_GROUPS = [
+    ["Boxers & trunks", /\b(?:boxers?|trunks?|boyshorts?|boy shorts?)\b/i],
+    ["Jockstraps", /\bjock(?:[- ]?straps?|s)?\b/i],
+    ["Bras & bralettes", /\b(?:bras?|bralettes?|bandeaus?)\b/i],
+    ["Tops, singlets & bodysuits", /\b(?:tanks?(?: tops?)?|undershirts?|singlets?|bodysuits?|thong body)\b/i],
+    ["Thongs & strings", /\b(?:thongs?|[gcv][ -]strings?|string briefs?|t-backs?)\b/i],
+    ["Bikinis & hipsters", /\b(?:bikinis?|hipsters?)\b/i],
+    ["Brazilian, cheeky & tangas", /\b(?:brazilian|cheeky|tangas?)\b/i],
+    ["Shorts & base layers", /\b(?:shorts?|compression|long johns)\b/i],
+    ["Briefs", /\b(?:briefs?|full coverage|high-waist(?:ed)?|french[ -]cut)\b/i],
+    ["Logos & labels", /\b(?:logos?|side[ -]tag|center patch|emblems?)\b/i]
+  ];
+  function renderLibraryIconTile({key, label, svg}, selectedKey) {
+    const active = selectedKey === key;
+    const state = selectedKey === undefined ? `aria-label="Edit ${escapeHtml(label)}"` : `aria-pressed="${active}"`;
+    return `<button type="button" class="svg-tile${active ? " active" : ""}" data-library-icon="${escapeHtml(key)}" ${state}>
+      ${svg ? `<span aria-hidden="true">${svg}</span>` : ""}
+      <span class="library-icon-label">${escapeHtml(label)}</span>
+    </button>`;
+  }
+  function renderLibraryIconGroups(icons, {selectedKey, openGroups = new Set(), expandAll = false} = {}) {
+    const groups = new Map([...LIBRARY_ICON_GROUPS.map(([name]) => [name, []]), ["Other", []]]);
+    for (const icon of [...icons].sort((a, b) => a.label.localeCompare(b.label))) {
+      const name = LIBRARY_ICON_GROUPS.find(([, words]) => words.test(icon.label))?.[0] || "Other";
+      groups.get(name).push(icon);
+    }
+    return [...groups].filter(([, entries]) => entries.length).map(([name, entries]) => {
+      const open = expandAll || openGroups.has(name) || entries.some(icon => icon.key === selectedKey);
+      return `<details class="library-icon-group" data-icon-group="${escapeHtml(name)}"${open ? " open" : ""}>
+        <summary>${escapeHtml(name)} <span>(${entries.length})</span></summary>
+        <div class="svg-grid">${entries.map(icon => renderLibraryIconTile(icon, selectedKey)).join("")}</div>
+      </details>`;
+    }).join("");
+  }
+  let libraryGalleryOpenGroups = new Set();
   function renderLibraryIconGallery() {
     const query = document.getElementById("libraryIconSearch").value.trim().toLowerCase();
-    const icons = getLibraryIcons().sort((a, b) => a.label.localeCompare(b.label));
+    const gallery = document.getElementById("libraryIconGallery");
+    if (!gallery.dataset.searching) {
+      libraryGalleryOpenGroups = new Set([...gallery.querySelectorAll("details[open]")].map(group => group.dataset.iconGroup));
+    }
+    gallery.dataset.searching = query ? "true" : "";
+    const icons = getLibraryIcons();
     const matches = query ? icons.filter(icon => icon.label.toLowerCase().includes(query)) : icons;
     const count = query ? `${matches.length} of ${icons.length}` : icons.length;
     document.getElementById("libraryIconCount").textContent = `${count} icon${icons.length === 1 ? "" : "s"}`;
-    document.getElementById("libraryIconGallery").innerHTML = matches.map(icon => `
-      <button type="button" class="svg-tile" data-library-icon="${escapeHtml(icon.key)}" aria-label="Edit ${escapeHtml(icon.label)}">
-        <span aria-hidden="true">${icon.svg}</span>
-        <span class="library-icon-label">${escapeHtml(icon.label)}</span>
-      </button>`).join("") || `<div class="plan-empty">${icons.length ? "No icons match your search." : "No icons in the library. Add one to get started."}</div>`;
+    gallery.innerHTML = renderLibraryIconGroups(matches, { openGroups: libraryGalleryOpenGroups, expandAll: !!query })
+      || `<div class="plan-empty">${icons.length ? "No icons match your search." : "No icons in the library. Add one to get started."}</div>`;
   }
   document.getElementById("libraryIconGallery").addEventListener("click", event => {
     const tile = event.target.closest("[data-library-icon]");
@@ -2063,7 +2107,10 @@
     document.getElementById("libraryIconModal").close();
     showLibraryIconStatus(message);
     const tile = key ? document.querySelector(`#libraryIconGallery [data-library-icon="${CSS.escape(key)}"]`) : null;
-    (tile || document.getElementById("addLibraryIconBtn")).focus();
+    if (tile) {
+      tile.closest("details").open = true;
+      tile.focus();
+    } else document.getElementById("addLibraryIconBtn").focus();
   }
   function saveLibraryIcon(event) {
     event.preventDefault();
@@ -2151,9 +2198,30 @@
   }
   function renderTypeIconPicker() {
     document.getElementById("tIconPicker").innerHTML =
-      `<div class="svg-tile ${selectedTypeSvgKey === '' ? 'active' : ''}" onclick="selectedTypeSvgKey='';renderTypeIconPicker();renderTypeSwatchPreview();"><span style="padding:8px 0;">None</span><span>No SVG</span></div>` +
-      getLibraryIcons().map(i => `<div class="svg-tile ${selectedTypeSvgKey === i.key ? 'active' : ''}" onclick="selectedTypeSvgKey='${i.key}';renderTypeIconPicker();renderTypeSwatchPreview();">${i.svg}<span>${escapeHtml(i.label)}</span></div>`).join("");
+      renderLibraryIconTile({ key: "", label: "No SVG", svg: "" }, selectedTypeSvgKey) +
+      renderLibraryIconGroups(getLibraryIcons(), { selectedKey: selectedTypeSvgKey });
   }
+  function bindLibraryIconPicker(id, onSelect) {
+    const picker = document.getElementById(id);
+    picker.addEventListener("click", event => {
+      const tile = event.target.closest("[data-library-icon]");
+      if (!tile) return;
+      const previous = picker.querySelector('[aria-pressed="true"]');
+      previous?.classList.remove("active");
+      previous?.setAttribute("aria-pressed", "false");
+      tile.classList.add("active");
+      tile.setAttribute("aria-pressed", "true");
+      onSelect(tile.dataset.libraryIcon);
+    });
+  }
+  bindLibraryIconPicker("tIconPicker", key => {
+    selectedTypeSvgKey = key;
+    renderTypeSwatchPreview();
+  });
+  bindLibraryIconPicker("gLibPicker", key => {
+    selectedGarmentLibKey = key;
+    updateGarmentModalPreview();
+  });
   function renderTypeSwatchPreview() {
     const tint = document.getElementById("tUseColorCb").checked;
     const raw = getLibraryIcon(selectedTypeSvgKey)?.svg || "";
@@ -2211,7 +2279,8 @@
     if (m === "library") {
       const icons = getLibraryIcons();
       if (!getLibraryIcon(selectedGarmentLibKey)) selectedGarmentLibKey = icons[0]?.key || "";
-      document.getElementById("gLibPicker").innerHTML = icons.map(i => `<div class="svg-tile ${selectedGarmentLibKey === i.key ? 'active' : ''}" onclick="selectedGarmentLibKey='${i.key}';onGarmentSvgModeChange();">${i.svg}<span>${escapeHtml(i.label)}</span></div>`).join("") || "<span>No SVG library icons. Add one in Settings.</span>";
+      document.getElementById("gLibPicker").innerHTML = renderLibraryIconGroups(icons, { selectedKey: selectedGarmentLibKey })
+        || `<div class="plan-empty">No SVG library icons. Add one in Settings.</div>`;
     }
     updateGarmentModalPreview();
   }

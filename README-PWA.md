@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.10.2)
+# Wardrobe Tracker PWA (v1.10.3)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -20,11 +20,11 @@ Open **Preset Colours** to see the 40 named swatches for garments, event letters
 
 ## SVG Library
 
-Open **Settings > SVG Library > Manage icons** to browse the 348 built-in previews, shown two per row. Scroll the gallery to see every icon, or search by name. Different drawings with the same name are marked **(Alternate)**. Choose **+ Add icon**, give it a name, and paste a complete `<svg>...</svg>` made of static shapes and paths. Tap any preview to edit its markup, rename it in the **Icon name** field, or delete it.
+Open **Settings > SVG Library > Manage icons** to browse the 348 built-in previews. Open a group such as **Boxers & trunks**, **Briefs**, or **Bras & bralettes** to see two icons per row. Groups are based on words in the icon name; names without a clear match go under **Other**. Search by name to open the matching groups. Different drawings with the same name are marked **(Alternate)**. Choose **+ Add icon**, give it a name, and paste a complete `<svg>...</svg>` made of static shapes and paths. Tap any preview to edit its markup, rename it in the **Icon name** field, or delete it.
 
 Renames and edits keep existing assignments. Deleting an assigned icon resets individual garments to their type's icon and makes any type using the deleted icon show its initials. Library changes are included in exported wardrobe backups; older backups without library changes use the built-in icons.
 
-Pick a library icon as a garment type's default or choose **Library** when editing an individual garment to override it. Both choosers show two icons per row. With tint enabled, line-only icons (including the Logo icons) use the garment colour, and filled icons keep contrasting borders. Black uses white strokes for visibility, adding a white outline to fill-only icons. Choose **Original SVG** to keep an icon's original colours.
+Pick a library icon as a garment type's default or choose **Library** when editing an individual garment to override it. Both choosers use the same expandable groups and two-column layout, with the current icon's group open by default. With tint enabled, line-only icons (including the Logo icons) use the garment colour, and filled icons keep contrasting borders. Black uses white strokes for visibility, adding a white outline to fill-only icons. Choose **Original SVG** to keep an icon's original colours.
 
 ## Event letters
 
