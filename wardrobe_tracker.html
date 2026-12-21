@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.9.14)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.9.22)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -133,6 +133,8 @@
     }
     .filter-row { display: flex; gap: 6px; align-items: center; }
     .filter-row input[type="text"], .filter-row select { flex: 1; min-width: 0; }
+    .search-row input { flex: 1; min-width: 0; }
+    .search-row select { flex: 0 0 auto; }
 
     /* Group Pills */
     .group-pills { display: flex; gap: 5px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
@@ -183,6 +185,7 @@
       gap: 4px;
     }
     .g-card.planned-highlight { border-color: var(--warn); background: rgba(251, 191, 36, 0.08); }
+    .g-card:focus { outline: 2px solid var(--primary); outline-offset: -2px; }
     .g-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .g-ident { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
     .g-icon {
@@ -208,7 +211,16 @@
     .card-btns { display: flex; gap: 3px; flex-shrink: 0; }
 
     /* Vertical Collapsible Planner */
+    .planner-toolbar, .planner-week-controls { display: flex; flex-wrap: wrap; gap: 4px; }
     .week-section { margin-bottom: 10px; }
+    .planner-toolbar-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .planner-date-range { font-size: 0.68rem; color: var(--muted); }
+    .planner-week-controls { align-items: center; }
+    .event-search-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; }
+    .event-search-chips[hidden] { display: none; }
+    .event-search-chip { min-width: 38px; min-height: 36px; padding: 4px 9px; font-size: 0.75rem; }
+    .event-search-chip[aria-pressed="true"] { color: var(--primary); background: var(--primary-soft); border-color: var(--primary); }
+    .planner-reason { margin-top: -1px; color: var(--muted); font-size: 0.68rem; line-height: 1.35; }
     .week-header {
       background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
       padding: 8px 11px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;
@@ -220,14 +232,16 @@
       background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
       padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
     }
-    .v-day-card.today { border-color: var(--primary); }
     .v-day-card.selected { border: 2px solid var(--primary); background: var(--primary-soft); }
+    .v-day-card.today { border-color: var(--primary); border-left-width: 5px; background: var(--primary-soft); }
     .v-day-top { display: flex; justify-content: space-between; align-items: center; }
     .v-day-title { font-weight: 700; font-size: 0.84rem; display: flex; align-items: center; gap: 6px; }
-    .today-pill { font-size: 0.62rem; font-weight: 800; background: var(--primary); color: var(--primary-text); padding: 1px 6px; border-radius: 999px; }
+    .v-day-card.today .v-day-title { font-size: 0.95rem; }
+    .today-pill { font-size: 0.75rem; font-weight: 800; background: var(--primary); color: var(--primary-text); padding: 3px 9px; border-radius: 999px; }
     .plan-box { background: var(--warn-soft); border: 1px dashed rgba(251,191,36,0.45); border-radius: 6px; padding: 6px 8px; font-size: 0.74rem; display: flex; flex-direction: column; gap: 4px; }
     .plan-g-row { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); padding: 6px 8px; border-radius: 8px; gap: 8px; min-height: 52px; font-size: 0.82rem; }
     .plan-g-row.done { border-color: rgba(52,211,153,0.5); }
+    .planner-item-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; }
     .plan-done { color: var(--success); font-weight: 800; font-size: 1.1rem; min-width: 44px; text-align: center; }
     .plan-toggle { border-color: var(--warn); color: var(--warn); }
     .plan-toggle.on { background: var(--warn); border-color: var(--warn); color: #0B0F17; font-weight: 800; }
@@ -261,6 +275,7 @@
       border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 0.78rem;
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
     }
+    #plannerSelectedDay .search-row { margin-bottom: 8px; }
 
     /* Stats Tab */
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-bottom: 10px; }
@@ -340,7 +355,7 @@
     .colour-palette { grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 8px; }
     .colour-swatch { min-height: 38px; }
     .g-bot { flex-wrap: wrap; row-gap: 6px; }
-    .card-btns { gap: 6px; margin-left: auto; }
+    .card-btns { gap: 6px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
     .ref-row { min-height: 52px; }
     .ref-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .ref-row.editing { border-color: var(--primary); background: var(--primary-soft); }
@@ -375,7 +390,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.14</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.22</span></div>
       <div class="header-backup-row">
         <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
           <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
@@ -395,10 +410,17 @@
       <div id="utilizationStrip" class="util-strip"></div>
 
       <div class="filter-box">
-        <div class="filter-row">
-          <input type="text" id="searchInput" placeholder="Search name, colour, sequence..." oninput="renderGarments()" />
+        <div class="filter-row search-row">
+          <input type="text" id="searchInput" aria-label="Search garments" aria-describedby="garmentSearchStatus" data-text-placeholder="Search name, colour, sequence..." oninput="renderGarments()" />
+          <select id="garmentSearchMode" aria-label="Garment search mode" onchange="renderGarments()">
+            <option value="text">Text</option>
+            <option value="all">Has all</option>
+            <option value="missing">Missing any</option>
+          </select>
           <button class="xs" onclick="clearGarmentFilters()">Reset</button>
         </div>
+        <div id="garmentSearchStatus" class="form-status" role="status"></div>
+        <div id="garmentEventSearchChips" class="event-search-chips" role="group" aria-label="Filter by event letter" hidden></div>
         <div id="groupPillsRow" class="group-pills"></div>
         <div class="filter-row">
           <select id="categoryFilter" onchange="renderGarments()"><option value="ALL">All Categories</option></select>
@@ -427,16 +449,34 @@
 
     <!-- TAB 2: PLANNER (Vertical Collapsible 3-Week Mon-Sun) -->
     <section id="tab-planner" class="tab-pane">
-      <div class="view-bar">
-        <strong style="color:var(--text); font-size:0.86rem;">3-Week Wear &amp; Planning</strong>
-        <div style="display:flex; gap:4px;">
+      <div class="view-bar planner-toolbar">
+        <div class="planner-toolbar-info">
+          <strong style="color:var(--text); font-size:0.86rem;">3-Week Wear &amp; Planning</strong>
+          <span id="plannerDateRange" class="planner-date-range" aria-live="polite"></span>
+        </div>
+        <div class="planner-week-controls">
+          <button type="button" class="xs" aria-label="Show earlier weeks" onclick="navigatePlannerWeeks(-1)">← Earlier</button>
+          <button type="button" class="xs" aria-label="Show later weeks" onclick="navigatePlannerWeeks(1)">Later →</button>
+          <button type="button" class="xs primary" aria-label="Jump to today" onclick="showPlannerToday(true)">Today</button>
           <button class="xs" onclick="toggleAllWeeks(false)">+ Expand</button>
           <button class="xs" onclick="toggleAllWeeks(true)">− Collapse</button>
         </div>
       </div>
       <div id="calendarContainer"></div>
-      <div id="plannerSelectedBanner" class="selected-banner" style="display:none;"></div>
-      <div id="plannerRotationList" style="display:flex; flex-direction:column; gap:5px;"></div>
+      <div id="plannerSelectedDay" hidden>
+        <div id="plannerSelectedBanner" class="selected-banner"></div>
+        <div class="filter-row search-row">
+          <input type="search" id="plannerRotationSearch" aria-label="Search rotation suggestions" aria-describedby="plannerSearchStatus" data-text-placeholder="Search name, colour or type..." oninput="renderPlannerRotation()" autocomplete="off" />
+          <select id="plannerSearchMode" aria-label="Rotation search mode" onchange="renderPlannerRotation()">
+            <option value="text">Text</option>
+            <option value="all">Has all</option>
+            <option value="missing">Missing any</option>
+          </select>
+        </div>
+        <div id="plannerSearchStatus" class="form-status" role="status"></div>
+        <div id="plannerEventSearchChips" class="event-search-chips" role="group" aria-label="Filter by event letter" hidden></div>
+        <div id="plannerRotationList" style="display:flex; flex-direction:column; gap:5px;"></div>
+      </div>
     </section>
 
     <!-- TAB 3: STATS -->
@@ -496,7 +536,7 @@
 
     <!-- TAB 4: SETTINGS -->
     <section id="tab-settings" class="tab-pane">
-      <!-- Garment Types & 60-View Icon Gallery -->
+      <!-- Garment Types & Icon Gallery -->
       <div class="set-card">
         <h3>
           <span>Garment Types &amp; Icons</span>
@@ -640,13 +680,13 @@
       <div class="colour-palette" data-colour-input="gHexInput" data-name-input="gColourInput" role="group" aria-label="Preset garment colours"></div>
       <div class="colour-hint">A preset also fills in Colour Name if it's blank or still a preset name.</div>
     </div>
-    <div class="f-group"><label>Event Sequence (e.g., WKGKG or G,W,k,g²)</label><input type="text" id="gSeqInput" placeholder="WKG²" /></div>
+    <div class="f-group"><label for="gSeqInput">Starting Event Sequence (e.g., WKGKG or G,W,k,g²)</label><input type="text" id="gSeqInput" placeholder="WKG²" /></div>
     <div style="display:flex; gap:8px;">
       <div class="f-group" style="flex:1;">
         <label>SVG Icon Source</label>
         <select id="gSvgMode" onchange="onGarmentSvgModeChange()">
           <option value="type">Type Default</option>
-          <option value="library">Library (60 views)</option>
+          <option value="library">Library</option>
           <option value="custom">Custom SVG</option>
           <option value="none">No SVG</option>
         </select>
@@ -699,7 +739,7 @@
       </label>
     </div>
     <div class="f-group">
-      <label>Select Icon (60 Front/Back Views or No SVG)</label>
+      <label>Select Library Icon or No SVG</label>
       <div id="tIconPicker" class="svg-grid" style="max-height:175px; overflow-y:auto;"></div>
     </div>
     <div class="f-group">
@@ -806,6 +846,128 @@
     SVG_LIBRARY.push({ key: `${id}-f`, label: `${label} (F)`, gender, svg: buildSvg(front, stroke, fill) });
     SVG_LIBRARY.push({ key: `${id}-b`, label: `${label} (B)`, gender, svg: buildSvg(back, stroke, fill) });
   });
+  // Generated garment views imported from SVG Icon Preview.
+  const PREVIEW_ICONS = [
+    ["preview-full-coverage-back", "Full coverage back", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="#93C5FD" d="M21 20c10 4 48 4 58 0 6 12 9 26 9 44H12c0-18 3-32 9-44z"/></svg>`],
+    ["preview-cheeky-back", "Cheeky back", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="#93C5FD" d="M21 20c10 4 48 4 58 0 5 11 8 23 9 36-13-1-24 2-32 9h-12c-8-7-19-10-32-9 1-13 4-25 9-36z"/></svg>`],
+    ["preview-thong-back", "Thong back", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="#93C5FD" d="M15 26c14 5 56 5 70 0l-2 12c-16 0-27 7-31 20h-4c-4-13-15-20-31-20l-2-12z"/></svg>`],
+    ["preview-g-string-back", "G-string back", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="none" stroke="#93C5FD" stroke-width="3.6" stroke-linecap="round" d="M14 31c18 6 54 6 72 0"/><path fill="#93C5FD" d="M44 35h12l-2 22h-8l-2-22z"/></svg>`],
+    ["preview-striped-y-front-brief", "Striped Y-front brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 22h72l3 16c-14 6-24 14-29 28H40c-5-14-15-22-29-28l3-16z"/><path d="M13 30h74"/><path d="M24 30v13M34 30v21M66 30v21M76 30v13"/><path d="M38 30c4 10 6 22 6 36M62 30c-4 10-6 22-6 36"/></svg>`],
+    ["preview-men-s-banded-tank-top", "Men\u0027s banded tank top", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M34 10h6c2 10 18 10 20 0h6l6 22v48H28V32l6-22z"/><path d="M28 50h44M28 58h44M28 66h44"/></svg>`],
+    ["preview-classic-slip-brief", "Classic slip brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M15 22h70l3 14c-15 8-25 18-28 32H40c-3-14-13-24-28-32l3-14z"/><path d="M14 30h72"/><path d="M34 30c4 12 8 24 10 38M66 30c-4 12-8 24-10 38"/></svg>`],
+    ["preview-low-rise-bikini-brief", "Low-rise bikini brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 26h76l2 10c-16 8-26 16-30 30H40c-4-14-14-22-30-30l2-10z"/><path d="M12 32h76"/></svg>`],
+    ["preview-keyhole-fly-brief", "Keyhole fly brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M15 22h70l3 15c-15 7-25 17-28 31H40c-3-14-13-24-28-31l3-15z"/><path d="M14 30h72"/><path d="M40 30v14c0 8 4 16 6 24M60 30v14c0 8-4 16-6 24M40 42h14"/></svg>`],
+    ["preview-sport-brief", "Sport brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M15 24h70l4 18c-15 5-25 13-30 24H41c-5-11-15-19-30-24l4-18z"/><path d="M14 31h72"/><path d="M29 31v18M71 31v18M44 31c1 12 2 24 2 35M56 31c-1 12-2 24-2 35"/></svg>`],
+    ["preview-contour-pouch-brief", "Contour pouch brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M15 22h70l3 14c-14 8-24 18-28 32H40c-4-14-14-24-28-32l3-14z"/><path d="M14 30h72"/><path d="M35 30c-3 14 2 28 9 38M65 30c3 14-2 28-9 38"/></svg>`],
+    ["preview-standard-brief", "Standard brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 22h72l3 18c-14 6-24 14-29 28H40c-5-14-15-22-29-28l3-18z"/><path d="M13 30h74"/><path d="M50 30v14c0 10-4 18-8 24"/></svg>`],
+    ["preview-boxer-brief", "Boxer brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M18 18h64l6 52H58V54H42v16H12l6-52z"/><path d="M17 27h66"/><path d="M38 27v27M62 27v27"/><path d="M13 64h29M58 64h29"/></svg>`],
+    ["preview-high-cut-slip-brief", "High-cut slip brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 24h72l3 13c-14 8-24 18-29 31H40c-5-13-15-23-29-31l3-13z"/><path d="M14 31h72"/><path d="M32 31c4 14 8 26 12 37M68 31c-4 14-8 26-12 37"/></svg>`],
+    ["preview-button-fly-boxer-short", "Button-fly boxer short", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M18 18h64l6 46c-12 4-22 6-30 6V54H42v16c-8 0-18-2-30-6l6-46z"/><path d="M17 26h66"/><path d="M50 26v28"/><circle cx="50" cy="31" r="1.2" fill="#93C5FD"/><circle cx="50" cy="38" r="1.2" fill="#93C5FD"/><circle cx="50" cy="45" r="1.2" fill="#93C5FD"/></svg>`],
+    ["preview-square-cut-trunk", "Square-cut trunk", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M16 20h68l4 46H58V54H42v12H12l4-46z"/><path d="M15 28h70"/><path d="M38 28c0 12 2 20 4 26M62 28c0 12-2 20-4 26"/></svg>`],
+    ["preview-pouch-brief", "Pouch brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M16 22h68l3 16c-10 16-21 30-37 30s-27-14-37-30l3-16z"/><path d="M15 30h70"/><path d="M34 30c-2 14 2 28 8 36M66 30c2 14-2 28-8 36M50 30v18"/></svg>`],
+    ["preview-athletic-brief", "Athletic brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M15 22h70l3 15c-12 10-21 20-26 31H38c-5-11-14-21-26-31l3-15z"/><path d="M14 29h72"/><path d="M27 29c2 14 6 26 14 39M73 29c-2 14-6 26-14 39"/><path d="M40 29c1 14 2 26 4 39M60 29c-1 14-2 26-4 39"/></svg>`],
+    ["preview-men-s-thong-string-brief", "Men\u0027s thong / string brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 26h72v6c-14 2-22 8-24 22-1 10-5 16-12 16s-11-6-12-16c-2-14-10-20-24-22v-6z"/></svg>`],
+    ["preview-classic-crewneck-undershirt", "Classic crewneck undershirt", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M32 14c4 7 32 7 36 0l8 16v48H24V30l8-16z"/><path d="M24 72h52"/></svg>`],
+    ["preview-pinstripe-boxer-short", "Pinstripe boxer short", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M18 16h64l8 50-32 4-8-14-8 14-32-4 8-50z"/><path d="M17 25h66"/><path d="M26 25v43M35 25v44M44 25v38M56 25v38M65 25v44M74 25v43"/></svg>`],
+    ["preview-striped-bikini-brief", "Striped bikini brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 22h72l2 14c-14 10-23 20-28 32H40c-5-12-14-22-28-32l2-14z"/><path d="M14 30h72"/><path d="M26 30v17M34 30v26M42 30v36M50 30v38M58 30v36M66 30v26M74 30v17"/></svg>`],
+    ["preview-contrast-trim-brief", "Contrast-trim brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 22h72l2 16c-14 8-22 18-26 30H38c-4-12-12-22-26-30l2-16z"/><path d="M14 29h72"/><path d="M26 29c4 14 10 26 15 39M74 29c-4 14-10 26-15 39"/></svg>`],
+    ["preview-boxer-trunk", "Boxer trunk", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M18 18h64l8 50-30 4-10-16-10 16-30-4 8-50z"/><path d="M17 27h66"/><path d="M36 27c2 12 4 22 6 30M64 27c-2 12-4 22-6 30"/></svg>`],
+    ["preview-horizontal-striped-tank-top", "Horizontal-striped tank top", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M34 10h6c2 10 18 10 20 0h6l6 22v48H28V32l6-22z"/><path d="M32 22h36M29 32h42M28 42h44M28 52h44M28 62h44M28 72h44"/></svg>`],
+    ["preview-wide-strap-singlet", "Wide-strap singlet", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M32 10h8c2 12 18 12 20 0h8l6 22v48H26V32l6-22z"/><path d="M26 72h48"/></svg>`],
+    ["preview-vertical-striped-tank-top", "Vertical-striped tank top", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M34 10h6c2 10 18 10 20 0h6l6 22v48H28V32l6-22z"/><path d="M35 22v58M42 20v60M50 22v58M58 20v60M65 22v58"/></svg>`],
+    ["preview-classic-contoured-brief", "Classic contoured brief", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 22h72l3 16c-14 6-24 16-28 30H39c-4-14-14-24-28-30l3-16z"/><path d="M14 30h72"/><path d="M36 30c-2 12 2 24 8 38M64 30c2 12-2 24-8 38"/></svg>`],
+    ["preview-bow-g-string-front", "Bow G-String (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 26c22 6 54 6 76 0"/><path d="M38 29h24L54 68h-8L38 29z"/><path fill="#93C5FD" d="M50 32c-3-3-7-2-6 1s5 2 6 0c1 2 5 3 6 0s-3-4-6-1z"/></svg>`],
+    ["preview-bow-g-string-back", "Bow G-String (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 28c22 6 54 6 76 0"/><path d="M50 31v37"/><path d="M46 68h8"/><path fill="#93C5FD" d="M50 33c-3-3-6-1-5 1s4 1 5-1c1 2 4 3 5 1s-2-4-5-1z"/></svg>`],
+    ["preview-bow-string-thong-front", "Bow String Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 25c22 5 50 5 72 0l-2 6c-16 4-25 17-29 37H45c-4-20-13-33-29-37l-2-6z"/><path fill="#93C5FD" d="M50 30c-3-3-7-2-6 1s5 2 6 0c1 2 5 3 6 0s-3-4-6-1z"/></svg>`],
+    ["preview-bow-string-thong-back", "Bow String Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 26c22 5 50 5 72 0l-1 5c-19 3-28 11-31 37h-8c-3-26-12-34-31-37l-1-5z"/><path fill="#93C5FD" d="M50 31c-2-2-5-1-4 1s3 1 4-1c1 2 3 3 4 1s-2-3-4-1z"/></svg>`],
+    ["preview-bow-bikini-front", "Bow Bikini (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 24c22 5 50 5 72 0l3 13c-15 7-25 17-30 31H41c-5-14-15-24-30-31l3-13z"/><path d="M14 31c22 4 50 4 72 0"/><path fill="#93C5FD" d="M50 30c-3-3-7-2-6 1s5 2 6 0c1 2 5 3 6 0s-3-4-6-1z"/></svg>`],
+    ["preview-bow-bikini-back", "Bow Bikini (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 25c22 5 50 5 72 0l3 15c-14 3-25 11-32 27H43c-7-16-18-24-32-27l3-15z"/><path d="M50 29v12"/></svg>`],
+    ["preview-bow-hipster-front", "Bow Hipster (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 24c22 4 50 4 72 0l4 21c-14 4-25 12-31 23H41c-6-11-17-19-31-23l4-21z"/><path d="M14 31c22 4 50 4 72 0"/><path fill="#93C5FD" d="M50 30c-3-3-7-2-6 1s5 2 6 0c1 2 5 3 6 0s-3-4-6-1z"/></svg>`],
+    ["preview-bow-hipster-back", "Bow Hipster (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 25c22 4 50 4 72 0l4 25c-16-1-28 5-35 17H45c-7-12-19-18-35-17l4-25z"/><path d="M50 29v16"/></svg>`],
+    ["preview-bow-boyshort-front", "Bow Boyshort (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M16 24c20 4 48 4 68 0l6 38H60V52H40v10H10l6-38z"/><path d="M15 31c21 4 49 4 70 0"/><path fill="#93C5FD" d="M50 30c-3-3-7-2-6 1s5 2 6 0c1 2 5 3 6 0s-3-4-6-1z"/></svg>`],
+    ["preview-bow-boyshort-back", "Bow Boyshort (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M16 24c20 4 48 4 68 0l6 40H10l6-40z"/><path d="M50 28v36"/></svg>`],
+    ["preview-high-waist-seamless-brief-front", "High-Waist Seamless Brief (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M22 14h56l6 32c-13 6-22 13-27 25H43c-5-12-14-19-27-25l6-32z"/><path d="M21 20h58"/></svg>`],
+    ["preview-high-waist-seamless-brief-back", "High-Waist Seamless Brief (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M22 14h56l6 34c-14 2-24 9-30 23H46c-6-14-16-21-30-23l6-34z"/><path d="M50 14v24"/></svg>`],
+    ["preview-strappy-cage-brief-front", "Strappy Cage Brief (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 24l72 10"/><path d="M14 34l72-10"/><path d="M16 36h68l-28 32H44L16 36z"/><path d="M50 40v28"/></svg>`],
+    ["preview-strappy-cage-brief-back", "Strappy Cage Brief (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 26h72"/><path d="M16 34c20 4 48 4 68 0"/><path d="M36 34l14 14 14-14"/><path d="M50 48v20M44 68h12"/></svg>`],
+    ["preview-lace-trim-thong-front", "Lace-Trim Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 26c6 4 12-2 18 2s12-2 20 2 14-4 20 0 12-2 18-4"/><path d="M16 28c14 12 22 26 26 40h16c4-14 12-28 26-40"/></svg>`],
+    ["preview-lace-trim-thong-back", "Lace-Trim Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 27c6 3 12-2 18 2s12-2 20 2 14-4 20 0 12-2 18-4"/><path d="M16 29c18 2 26 11 30 39h8c4-28 12-37 30-39"/></svg>`],
+    ["preview-corset-laced-side-brief-front", "Corset-Laced Side Brief (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 25h72l3 22c-14 3-24 10-30 22H41c-6-12-16-19-30-22l3-22z"/><path d="M16 30l8 8m-8 0l8-8m-7 10l8 6"/><path d="M84 30l-8 8m8 0l-8-8m7 10l-8 6"/></svg>`],
+    ["preview-corset-laced-side-brief-back", "Corset-Laced Side Brief (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 25h72l3 24c-15 1-26 8-33 20H44c-7-12-18-19-33-20l3-24z"/><path d="M50 25v20"/><path d="M18 32l6 6m-6 0l6-6M82 32l-6 6m6 0l-6-6"/></svg>`],
+    ["preview-scalloped-cheeky-brief-front", "Scalloped Cheeky Brief (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 24h72l3 16c-6 2-10 7-15 9-6 2-10 8-14 14l-3 5H43l-3-5c-4-6-8-12-14-14-5-2-9-7-15-9l3-16z"/><path d="M14 31h72"/></svg>`],
+    ["preview-scalloped-cheeky-brief-back", "Scalloped Cheeky Brief (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 24h72l3 19c-7 2-14 4-20 8-6 4-11 9-14 17H45c-3-8-8-13-14-17-6-4-13-6-20-8l3-19z"/><path d="M50 24v20"/></svg>`],
+    ["preview-triangle-lace-bralette-front", "Triangle Lace Bralette (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M32 14v22M68 14v22"/><path d="M14 66l18-30 18 30 18-30 18 30H14z"/><path d="M14 72h72"/></svg>`],
+    ["preview-triangle-lace-bralette-back", "Triangle Lace Bralette (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M32 14v46M68 14v46"/><path d="M14 60h72v12H14z"/><path d="M46 60v12M54 60v12"/></svg>`],
+    ["preview-bandeau-strapless-bra-front", "Bandeau / Strapless Bra (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 40c14-10 28-10 38 0 10-10 24-10 38 0l-2 22H14l-2-22z"/><path d="M14 54h72"/></svg>`],
+    ["preview-bandeau-strapless-bra-back", "Bandeau / Strapless Bra (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 44h76v18H12z"/><path d="M46 44v18M54 44v18"/></svg>`],
+    ["preview-plunge-push-up-bra-front", "Plunge / Push-Up Bra (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M26 14v24M74 14v24"/><path d="M12 58c0-18 14-26 24-20l14 18 14-18c10-6 24 2 24 20l-4 10H16l-4-10z"/><path d="M16 62h68"/></svg>`],
+    ["preview-plunge-push-up-bra-back", "Plunge / Push-Up Bra (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M26 14l4 42M74 14l-4 42"/><path d="M12 56h76l-2 12H14l-2-12z"/><path d="M46 56v12M54 56v12"/></svg>`],
+    ["preview-longline-lace-bralette-front", "Longline Lace Bralette (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M30 12v20M70 12v20"/><path d="M16 54l14-22 20 22 20-22 14 22v22H16V54z"/><path d="M16 62h68M34 54v22M50 54v22M66 54v22"/></svg>`],
+    ["preview-longline-lace-bralette-back", "Longline Lace Bralette (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M30 12v40M70 12v40"/><path d="M16 52h68v24H16z"/><path d="M46 52v24M54 52v24"/></svg>`],
+    ["preview-side-panel-full-brief-front", "Side-Panel Full Brief (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M18 16h64l6 32c-14 4-24 12-30 24H42c-6-12-16-20-30-24l6-32z"/><path d="M34 16l-6 36M66 16l6 36"/></svg>`],
+    ["preview-side-panel-full-brief-back", "Side-Panel Full Brief (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M18 16h64l6 36c-16 0-27 7-33 20H45c-6-13-17-20-33-20l6-36z"/><path d="M34 16l-4 38M66 16l4 38M50 16v28"/></svg>`],
+    ["preview-french-cut-high-leg-brief-front", "French-Cut High-Leg Brief (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M18 22h64l2 8c-16 8-26 22-30 40H46c-4-18-14-32-30-40l2-8z"/><path d="M18 29h64"/></svg>`],
+    ["preview-french-cut-high-leg-brief-back", "French-Cut High-Leg Brief (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M18 22h64l2 12c-15 6-25 18-30 36H46c-5-18-15-30-30-36l2-12z"/><path d="M50 22v22"/></svg>`],
+    ["preview-center-panel-tanga-front", "Center-Panel Tanga (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 25h72l2 11c-15 8-25 18-30 32H42c-5-14-15-24-30-32l2-11z"/><path d="M40 25v43M60 25v43"/></svg>`],
+    ["preview-center-panel-tanga-back", "Center-Panel Tanga (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 25h72l2 10c-18 4-28 14-33 33H45c-5-19-15-29-33-33l2-10z"/><path d="M50 25v43"/></svg>`],
+    ["preview-longline-control-short-front", "Longline Control Short (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M26 12h48l6 62H58V54H42v20H20l6-62z"/><path d="M25 20h50"/></svg>`],
+    ["preview-longline-control-short-back", "Longline Control Short (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M26 12h48l6 62H58V56H42v18H20l6-62z"/><path d="M50 12v44"/></svg>`],
+    ["preview-high-waisted-thong-front", "High-Waisted Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M24 14h52l5 22c-16 8-24 20-26 38H45c-2-18-10-30-26-38l5-22z"/><path d="M23 21h54"/></svg>`],
+    ["preview-high-waisted-thong-back", "High-Waisted Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M24 14h52l5 22c-19 2-26 14-27 38h-8c-1-24-8-36-27-38l5-22z"/><path d="M23 21h54"/><path d="M50 21v28"/></svg>`],
+    ["preview-cross-strap-thong-front", "Cross-Strap Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 24l76 14"/><path d="M12 38l76-14"/><path d="M36 33h28L54 70h-8L36 33z"/></svg>`],
+    ["preview-cross-strap-thong-back", "Cross-Strap Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 26l38 14 38-14"/><path d="M12 36l38-10 38 10"/><path d="M46 40h8l-2 30h-4l-2-30z"/></svg>`],
+    ["preview-v-waist-dip-thong-front", "V-Waist Dip Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 22l36 18 36-18-3 8c-16 8-25 22-28 42H45c-3-20-12-34-28-42l-3-8z"/></svg>`],
+    ["preview-v-waist-dip-thong-back", "V-Waist Dip Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 22l36 16 36-16-2 7c-18 4-27 16-30 43h-8c-3-27-12-39-30-43l-2-7z"/><path d="M50 38v34"/></svg>`],
+    ["preview-o-ring-hardware-thong-front", "O-Ring Hardware Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M10 32h14M76 32h14"/><circle cx="29" cy="32" r="4.5"/><circle cx="71" cy="32" r="4.5"/><path d="M33.5 32h33L54 70h-8L33.5 32z"/></svg>`],
+    ["preview-o-ring-hardware-thong-back", "O-Ring Hardware Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M10 32h14M76 32h14"/><circle cx="29" cy="32" r="4.5"/><circle cx="71" cy="32" r="4.5"/><path d="M33.5 32c10 4 13.5 18 14.5 38h4c1-20 4.5-34 14.5-38"/></svg>`],
+    ["preview-wide-lace-band-thong-front", "Wide Lace-Band Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 20c6 4 12-3 18 1s12-3 18 1 12-3 18 1 12-3 18-1v15c-15 6-26 16-31 35H45c-5-19-16-29-31-35V20z"/><path d="M14 35h72"/><circle cx="28" cy="28" r="1.2" fill="#93C5FD"/><circle cx="42" cy="28" r="1.2" fill="#93C5FD"/><circle cx="58" cy="28" r="1.2" fill="#93C5FD"/><circle cx="72" cy="28" r="1.2" fill="#93C5FD"/></svg>`],
+    ["preview-wide-lace-band-thong-back", "Wide Lace-Band Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 20c6 4 12-3 18 1s12-3 18 1 12-3 18 1 12-3 18-1v15c-18 2-28 12-32 35h-8c-4-23-14-33-32-35V20z"/><path d="M14 35h72"/><circle cx="28" cy="28" r="1.2" fill="#93C5FD"/><circle cx="42" cy="28" r="1.2" fill="#93C5FD"/><circle cx="58" cy="28" r="1.2" fill="#93C5FD"/><circle cx="72" cy="28" r="1.2" fill="#93C5FD"/></svg>`],
+    ["preview-classic-contour-pouch-thong-front", "Classic Contour Pouch Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 24h72v7c-14 4-22 10-23 22-1 10-6 18-13 18s-12-8-13-18c-1-12-9-18-23-22v-7z"/><path d="M14 30h72"/><path d="M39 30c-2 14 2 28 7 39M61 30c2 14-2 28-7 39"/></svg>`],
+    ["preview-classic-contour-pouch-thong-back", "Classic Contour Pouch Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 24h72v7c-18 4-28 14-31 40h-10c-3-26-13-36-31-40v-7z"/><path d="M14 30h72"/><path d="M50 30v41"/></svg>`],
+    ["preview-sport-mesh-hybrid-thong-front", "Sport Mesh Hybrid Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 20h72v12H14z"/><path d="M22 32l12 10c2 16 6 28 16 28s14-12 16-28l12-10"/><path d="M36 32c-2 14 3 28 10 38M64 32c2 14-3 28-10 38"/><circle cx="46" cy="46" r="1" fill="#93C5FD"/><circle cx="54" cy="46" r="1" fill="#93C5FD"/><circle cx="50" cy="54" r="1" fill="#93C5FD"/></svg>`],
+    ["preview-sport-mesh-hybrid-thong-back", "Sport Mesh Hybrid Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 20h72v12H14z"/><path d="M18 32l24 22 4 16h8l4-16 24-22"/><path d="M50 32v38"/></svg>`],
+    ["preview-g-string-minimal-thong-front", "G-String Minimal Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 28h76"/><path d="M36 28c0 16-2 40 14 40s14-24 14-40"/><path d="M43 28c-1 14 1 28 4 38M57 28c1 14-1 28-4 38"/></svg>`],
+    ["preview-g-string-minimal-thong-back", "G-String Minimal Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 28h76"/><path d="M50 28v42"/><path d="M46 70h8"/></svg>`],
+    ["preview-cheeky-y-back-thong-front", "Cheeky Y-Back Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 25h72l2 8c-14 6-22 14-24 24-2 9-6 14-14 14s-12-5-14-14c-2-10-10-18-24-24l2-8z"/><path d="M14 32h72"/><path d="M50 32v38"/></svg>`],
+    ["preview-cheeky-y-back-thong-back", "Cheeky Y-Back Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M14 25h72l2 8c-14 2-24 8-30 18v20H42V51c-6-10-16-16-30-18l2-8z"/><path d="M14 32h72"/><path d="M50 32v39"/></svg>`],
+    ["preview-wide-waistband-low-rise-thong-front", "Wide Waistband Low-Rise Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 24h76v14H12z"/><path d="M12 31h76"/><path d="M26 38c6 6 10 14 11 22 1 8 5 12 13 12s12-4 13-12c1-8 5-16 11-22"/></svg>`],
+    ["preview-wide-waistband-low-rise-thong-back", "Wide Waistband Low-Rise Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 24h76v14H12z"/><path d="M12 31h76"/><path d="M20 38c14 2 22 12 25 34h10c3-22 11-32 25-34"/><path d="M50 38v34"/></svg>`],
+    ["preview-square-cut-subtle-thong-back", "Square-Cut Subtle Thong Back", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="#93C5FD" d="M14 26h72l-2 13H62c-6 0-9 5-10 19h-4c-1-14-4-19-10-19H16l-2-13z"/></svg>`],
+    ["preview-square-cut-crisp-thong-back", "Square-Cut Crisp Thong Back", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="#93C5FD" d="M14 26h72v12H60l-6 20h-8l-6-20H14V26z"/></svg>`],
+    ["preview-architectural-t-back-blocky", "Architectural T-Back Blocky", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="#93C5FD" d="M14 26h72v11H55v21H45V37H14V26z"/></svg>`],
+    ["preview-curved-y-back-thong", "Curved Y-Back Thong", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="#93C5FD" d="M14 24c12 8 24 14 32 22v18h8V46c8-8 20-14 32-22l-4-6c-12 7-23 13-32 22-9-9-20-15-32-22l-4 6z"/></svg>`],
+    ["preview-scalloped-waist-thong-back", "Scalloped Waist Thong Back", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="#93C5FD" d="M14 27q6-5 12 0t12 0 12 0 12 0 12 0 12 0l-2 11c-16 0-27 7-31 20h-6c-4-13-15-20-31-20l-2-11z"/></svg>`],
+    ["preview-double-strap-hip-thong-back", "Double-Strap Hip Thong Back", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="none" stroke="#93C5FD" stroke-width="3.5" stroke-linecap="round" d="M14 25c16 6 56 6 72 0M14 34c16 5 56 5 72 0"/><path fill="#93C5FD" d="M40 34h20l-6 26h-8L40 34z"/></svg>`],
+    ["preview-keyhole-cut-out-thong-back", "Keyhole Cut-Out Thong Back", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="#93C5FD" fill-rule="evenodd" d="M14 25h72l-2 14c-16 0-27 7-31 20h-6c-4-13-15-20-31-20l-2-14zm36 4c-5 0-8 4-8 8s3 6 8 6 8-2 8-6-3-8-8-8z"/></svg>`],
+    ["preview-bow-back-string-thong", "Bow-Back String Thong", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="none" stroke="#93C5FD" stroke-width="3" stroke-linecap="round" d="M14 28h72M50 31v30"/><path fill="#93C5FD" d="M50 31c-6-7-14-7-14 0s8 7 14 0zm0 0c6-7 14-7 14 0s-8 7-14 0z"/><path fill="#93C5FD" d="M45 50h10l-2 14h-6l-2-14z"/></svg>`],
+    ["preview-micro-g-string-v-back", "Micro G-String V-Back", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="none" stroke="#93C5FD" stroke-width="2.6" stroke-linecap="round" d="M12 24L50 38l38-14M50 38v22"/><path fill="#93C5FD" d="M44 36h12l-6 9-6-9z"/></svg>`],
+    ["preview-wide-lace-panel-thong-back", "Wide Lace-Panel Thong Back", `<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" stroke="#93C5FD" stroke-width="1.5"><path fill="none" stroke="#93C5FD" stroke-width="2.8" d="M14 26h72v12H14z"/><path fill="#93C5FD" d="M24 38c10 0 18 7 22 22h8c4-15 12-22 22-22H24z"/></svg>`],
+    ["preview-classic-athletic-jockstrap-front", "Classic Athletic Jockstrap (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="18" width="76" height="14" rx="2"/><path d="M12 23h76M12 27h76" stroke-width="1.2" opacity="0.6"/><path d="M30 32c0 22 6 40 20 40s20-18 20-40"/><path d="M35 32c0 18 5 34 15 36M65 32c0 18-5 34-15 36" stroke-width="1.5" opacity="0.7"/><path d="M50 32v40" stroke-width="1.5"/></svg>`],
+    ["preview-classic-athletic-jockstrap-back", "Classic Athletic Jockstrap (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="18" width="76" height="14" rx="2"/><path d="M12 23h76M12 27h76" stroke-width="1.2" opacity="0.6"/><path d="M18 32c2 22 14 34 26 38h12c12-4 24-16 26-38" stroke-width="3.6"/><path d="M44 66h12v6H44z" fill="#93C5FD" stroke="none"/></svg>`],
+    ["preview-jock-thong-front", "Jock Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="18" width="76" height="13" rx="2"/><path d="M32 31c-2 20 4 41 18 41s20-21 18-41"/><path d="M50 31v41" stroke-width="1.6"/></svg>`],
+    ["preview-jock-thong-back", "Jock Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="18" width="76" height="13" rx="2"/><path d="M50 31v41" stroke-width="4.2"/><path d="M18 31c3 22 14 34 28 38M82 31c-3 22-14 34-28 38" stroke-width="3.2"/><path d="M46 66h8v6h-8z" fill="#93C5FD" stroke="none"/></svg>`],
+    ["preview-sport-mesh-jockstrap-front", "Sport Mesh Jockstrap (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="18" width="76" height="13" rx="2"/><path d="M12 24.5h76" stroke-width="1.2" opacity="0.6"/><path d="M28 31c2 22 7 41 22 41s20-19 22-41"/><path d="M34 31c2 18 7 32 16 34 9-2 14-16 16-34" stroke-width="1.4"/><g fill="#93C5FD" stroke="none"><circle cx="42" cy="40" r="1.2"/><circle cx="50" cy="40" r="1.2"/><circle cx="58" cy="40" r="1.2"/><circle cx="44" cy="48" r="1.2"/><circle cx="56" cy="48" r="1.2"/><circle cx="50" cy="56" r="1.2"/></g></svg>`],
+    ["preview-sport-mesh-jockstrap-back", "Sport Mesh Jockstrap (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="18" width="76" height="13" rx="2"/><path d="M12 22.5h76M12 26.5h76" stroke-width="1.2"/><path d="M17 31c2 24 14 36 27 40h12c13-4 25-16 27-40" stroke-width="5"/><path d="M21 31c2 20 12 31 24 35M79 31c-2 20-12 31-24 35" stroke-width="1" stroke-dasharray="2 3" opacity="0.5"/></svg>`],
+    ["preview-low-rise-contour-jock-front", "Low-Rise Contour Jock (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 22c18 6 58 6 76 0v10c-18 6-58 6-76 0V22z"/><path d="M32 34c2 18 6 34 18 34s16-16 18-34"/><path d="M50 36v32" stroke-width="1.5"/></svg>`],
+    ["preview-low-rise-contour-jock-back", "Low-Rise Contour Jock (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 22c18 6 58 6 76 0v10c-18 6-58 6-76 0V22z"/><path d="M18 34c4 18 15 30 28 34h8c13-4 24-16 28-34" stroke-width="2.6"/><path d="M46 65h8v5h-8z" fill="#93C5FD" stroke="none"/></svg>`],
+    ["preview-retro-striped-jockstrap-front", "Retro Striped Jockstrap (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="16" width="76" height="16" rx="2"/><path d="M12 21h76M12 27h76" stroke-width="2"/><path d="M28 32c0 24 8 42 22 42s22-18 22-42"/><path d="M33 32c0 19 6 35 17 37 11-2 17-18 17-37" stroke-width="1.8"/></svg>`],
+    ["preview-retro-striped-jockstrap-back", "Retro Striped Jockstrap (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="16" width="76" height="16" rx="2"/><path d="M12 21h76M12 27h76" stroke-width="2"/><path d="M16 32c2 24 14 36 28 40h12c14-4 26-16 28-40" stroke-width="5.5"/><path d="M44 68h12v6H44z" fill="#93C5FD" stroke="none"/></svg>`],
+    ["preview-sukrew-aqua-jock-v-thong-front", "SUKREW Aqua Jock V Thong (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 18c18 6 58 6 76 0v14c-18 6-58 6-76 0V18z"/><path d="M12 24c18 6 58 6 76 0" stroke-width="1.2" opacity="0.6"/><path d="M15 32L32 62M85 32L68 62" stroke-width="3.2"/><path d="M29 36c-2 22 5 39 21 39s23-17 21-39"/><path d="M34 36c-1 18 5 32 16 34 11-2 17-16 16-34" stroke-width="1.5" opacity="0.75"/><path d="M50 36v39" stroke-width="1.6"/></svg>`],
+    ["preview-sukrew-aqua-jock-v-thong-back", "SUKREW Aqua Jock V Thong (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 18c18 6 58 6 76 0v14c-18 6-58 6-76 0V18z"/><path d="M12 24c18 6 58 6 76 0" stroke-width="1.2" opacity="0.6"/><path d="M17 32c3 22 14 34 29 40M83 32c-3 22-14 34-29 40" stroke-width="3.6"/><path d="M41 36l9 34 9-34" stroke-width="3.4"/><path d="M46 68h8v6h-8z" fill="#93C5FD" stroke="none"/></svg>`],
+    ["preview-box-suspender-jockstrap-3-0-front", "BOX Suspender Jockstrap 3.0 (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="18" width="76" height="14" rx="2"/><path d="M12 25h76" stroke-width="1.2" opacity="0.6"/><path d="M16 32v14M84 32v14" stroke-width="2.6"/><path d="M30 32c0 20 7 35 20 35s20-15 20-35"/><path d="M34 61c4 10 10 14 16 14s12-4 16-14" stroke-width="2.8"/><path d="M50 32v43" stroke-width="1.5"/></svg>`],
+    ["preview-box-suspender-jockstrap-3-0-back", "BOX Suspender Jockstrap 3.0 (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="18" width="76" height="14" rx="2"/><path d="M12 25h76" stroke-width="1.2" opacity="0.6"/><path d="M38 32v34M62 32v34" stroke-width="4.4"/><path d="M16 32c2 22 14 34 28 38h12c14-4 26-16 28-38" stroke-width="4"/><path d="M44 67h12v6H44z" fill="#93C5FD" stroke="none"/></svg>`],
+    ["preview-classic-elastic-string-brief-front", "Classic Elastic String Brief (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 28c22 4 54 4 76 0" stroke-width="2.8"/><path d="M26 30c2 18 8 36 20 38h8c12-2 18-20 20-38"/><path d="M38 30c1 16 4 30 8 38M62 30c-1 16-4 30-8 38" stroke-width="1.4" opacity="0.7"/></svg>`],
+    ["preview-classic-elastic-string-brief-back", "Classic Elastic String Brief (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 28c22 4 54 4 76 0" stroke-width="2.8"/><path d="M28 30c3 20 10 34 18 38h8c8-4 15-18 18-38"/><path d="M50 31v37" stroke-width="1.4" opacity="0.7"/></svg>`],
+    ["preview-double-band-string-brief-front", "Double-Band String Brief (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 24c22 4 54 4 76 0" stroke-width="2.6"/><path d="M12 32c22 4 54 4 76 0" stroke-width="2.6"/><path d="M28 34c2 16 7 32 18 34h8c11-2 16-18 18-34"/><path d="M50 35v33" stroke-width="1.5"/></svg>`],
+    ["preview-double-band-string-brief-back", "Double-Band String Brief (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 24c22 4 54 4 76 0" stroke-width="2.6"/><path d="M12 32c22 4 54 4 76 0" stroke-width="2.6"/><path d="M30 34c4 18 10 30 16 34h8c6-4 12-16 16-34"/><path d="M50 35v33" stroke-width="1.4" opacity="0.7"/></svg>`],
+    ["preview-contour-pouch-string-brief-front", "Contour Pouch String Brief (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 26c22 5 54 5 76 0" stroke-width="2.8"/><path d="M28 29c-2 22 6 41 22 41s24-19 22-41"/><path d="M36 29c-1 18 4 33 14 37 10-4 15-19 14-37" stroke-width="1.5" opacity="0.75"/><path d="M50 30v40" stroke-width="1.5"/></svg>`],
+    ["preview-contour-pouch-string-brief-back", "Contour Pouch String Brief (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M12 26c22 5 54 5 76 0" stroke-width="2.8"/><path d="M26 29c4 22 12 36 20 41h8c8-5 16-19 20-41"/><path d="M50 30v40" stroke-width="1.5" opacity="0.7"/></svg>`],
+    ["preview-micro-low-rise-string-brief-front", "Micro Low-Rise String Brief (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M10 34c24 4 56 4 80 0" stroke-width="2.6"/><path d="M32 36c1 14 6 26 14 28h8c8-2 13-14 14-28"/><path d="M50 37v27" stroke-width="1.5"/></svg>`],
+    ["preview-micro-low-rise-string-brief-back", "Micro Low-Rise String Brief (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M10 34c24 4 56 4 80 0" stroke-width="2.6"/><path d="M34 36c3 15 8 24 12 28h8c4-4 9-13 12-28"/><path d="M50 37v27" stroke-width="1.4" opacity="0.7"/></svg>`],
+    ["preview-side-tie-string-brief-front", "Side-Tie String Brief (Front)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M22 28h56"/><path d="M22 28c-6-6-10 2-6 6s6-6 6-6zm0 0l-6 10m6-10l-4 12"/><path d="M78 28c6-6 10 2 6 6s-6-6-6-6zm0 0l6 10m-6-10l4 12"/><path d="M24 28c4 18 10 36 22 40h8c12-4 18-22 22-40"/><path d="M50 28v40" stroke-width="1.4" opacity="0.7"/></svg>`],
+    ["preview-side-tie-string-brief-back", "Side-Tie String Brief (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M22 28h56"/><path d="M22 28c-6-6-10 2-6 6s6-6 6-6zm0 0l-6 10m6-10l-4 12"/><path d="M78 28c6-6 10 2 6 6s-6-6-6-6zm0 0l6 10m-6-10l4 12"/><path d="M22 28c4 20 12 36 24 40h8c12-4 20-20 24-40"/><path d="M50 28v40" stroke-width="1.4" opacity="0.7"/></svg>`],
+  ];
+  PREVIEW_ICONS.forEach(([key, label, svg]) => SVG_LIBRARY.push({ key, label, svg }));
 
   // --- WCAG Luminance-Aware Adaptive Tinting ---
   function hexToRgb(hex) {
@@ -933,6 +1095,8 @@
   let activeGroupFilter = "ALL";
   let activeEventSort = "NONE";
   let selectedCalendarDate = null;
+  let plannerOpened = false;
+  let plannerWeekOffset = 0;
   let collapsedCategories = {};
   // After an in-place update the garment list keeps its on-screen order, so cards don't
   // jump under the user's finger. It re-sorts when filters/sort change or on "Re-sort now".
@@ -940,7 +1104,7 @@
   let frozenGarmentOrder = null;
   let frozenFilterKey = null;
   function currentGarmentFilterKey() {
-    return [activeGroupFilter, document.getElementById("categoryFilter").value, document.getElementById("searchInput").value.trim().toLowerCase(), activeEventSort].join("|");
+    return [activeGroupFilter, document.getElementById("categoryFilter").value, document.getElementById("searchInput").value.trim().toLowerCase(), document.getElementById("garmentSearchMode").value, activeEventSort].join("|");
   }
   function freezeGarmentOrder() {
     if (frozenGarmentOrder || !lastGarmentOrder.length) return;
@@ -971,6 +1135,58 @@
   }
   function formatSequenceHtml(seqStr) {
     return tokenizeEventSequence(seqStr).map(t => t.count > 1 ? `<span class="seq-chip">${t.letter}<sup>${t.count}</sup></span>` : `<span class="seq-chip">${t.letter}</span>`).join("");
+  }
+  function getWearEventSequence(g) {
+    return (g.eventSequence || "") + g.wearHistory.flatMap(w => w.events).join("");
+  }
+  function getEventSearchMatcher(input, mode, status) {
+    const isEventSearch = mode !== "text";
+    input.placeholder = isEventSearch ? "Event letters, e.g. KWF" : input.dataset.textPlaceholder;
+    renderEventSearchChips(input.id);
+    const query = input.value.trim();
+    const letters = query.replace(/[\s,]/g, "");
+    const invalid = isEventSearch && !!query && !/^[A-Za-z]+$/.test(letters);
+    input.setAttribute("aria-invalid", String(invalid));
+    status.textContent = invalid ? "Enter event letters A–Z, e.g. KWF or K, W, F." : "";
+    if (!isEventSearch) return null;
+    if (invalid) return () => false;
+    if (!query) return () => true;
+    const required = [...new Set(letters.toUpperCase())];
+    return g => {
+      const present = new Set(tokenizeEventSequence(g.eventSequence).filter(t => t.count > 0).map(t => t.letter.toUpperCase()));
+      for (const wear of g.wearHistory) {
+        for (const code of wear.events) present.add(code.toUpperCase());
+      }
+      const hasAll = required.every(code => present.has(code));
+      return mode === "missing" ? !hasAll : hasAll;
+    };
+  }
+  function renderEventSearchChips(inputId) {
+    const input = document.getElementById(inputId);
+    const modeId = inputId === "searchInput" ? "garmentSearchMode" : "plannerSearchMode";
+    const chipsId = inputId === "searchInput" ? "garmentEventSearchChips" : "plannerEventSearchChips";
+    const container = document.getElementById(chipsId);
+    const mode = document.getElementById(modeId).value;
+    container.hidden = mode === "text";
+    if (container.hidden) { container.innerHTML = ""; return; }
+    const selected = new Set((input.value.match(/[A-Za-z]/g) || []).map(code => code.toUpperCase()));
+    container.innerHTML = db.events.map(event => {
+      const code = escapeHtml(event.code);
+      const pressed = selected.has(event.code.toUpperCase());
+      return `<button type="button" class="event-search-chip" data-event-search-code="${code}" aria-pressed="${pressed}" aria-label="${pressed ? "Remove" : "Add"} event ${code}">${code}</button>`;
+    }).join("");
+  }
+  function attachEventSearchChipHandler(containerId, inputId, render) {
+    document.getElementById(containerId).addEventListener("click", event => {
+      const button = event.target.closest("[data-event-search-code]");
+      if (!button) return;
+      const input = document.getElementById(inputId);
+      const selected = [...new Set((input.value.match(/[A-Za-z]/g) || []).map(code => code.toUpperCase()))];
+      const code = button.dataset.eventSearchCode.toUpperCase();
+      input.value = selected.includes(code) ? selected.filter(value => value !== code).join("") : [...selected, code].join("");
+      render();
+      input.focus();
+    });
   }
   function getEventObj(code) { return db.events.find(e => e.code === code) || { code, label: code, color: "#64748B" }; }
   function getTypeObj(id) { return db.garmentTypes.find(t => t.id === id) || db.garmentTypes[0] || { id: "", name: "Item", shortName: "ITM", svgKey: "", useItemColor: false }; }
@@ -1024,9 +1240,33 @@
     document.getElementById(`tab-${name}`).classList.add("active");
     document.getElementById(`nav-${name}`).classList.add("active");
     if (name === "garments") { frozenGarmentOrder = null; renderGarments(); }
-    if (name === "planner") renderPlanner();
+    if (name === "planner") {
+      if (plannerOpened) renderPlanner();
+      else {
+        plannerOpened = true;
+        showPlannerToday();
+      }
+    }
     if (name === "stats") renderStats();
     if (name === "settings") renderSettings();
+  }
+  function showGarmentOnTab(id) {
+    const garment = db.garments.find(g => g.id === id);
+    if (!garment) { console.warn("Planner garment not found:", id); return; }
+    collapsedCategories[garment.categoryId] = false;
+    switchTab("garments");
+    const selector = `#garmentListContainer [data-garment-id="${CSS.escape(id)}"]`;
+    let card = document.querySelector(selector);
+    if (!card) {
+      resetGarmentSearch();
+      document.getElementById("categoryFilter").value = "ALL";
+      activeGroupFilter = "ALL";
+      renderGarments();
+      card = document.querySelector(selector);
+    }
+    if (!card) { console.warn("Could not display planner garment:", id); return; }
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: "center" });
   }
 
   // --- Tab 1: Garments ---
@@ -1051,15 +1291,18 @@
     evSel.innerHTML = `<option value="NONE">Sort: Longest Unworn</option>` + db.events.map(e => `<option value="${e.code}">[${e.code}] ${e.label}: Fewest + Unworn</option>`).join("");
     evSel.value = activeEventSort;
 
-    const q = document.getElementById("searchInput").value.toLowerCase();
+    const search = document.getElementById("searchInput");
+    const eventMatches = getEventSearchMatcher(search, document.getElementById("garmentSearchMode").value, document.getElementById("garmentSearchStatus"));
+    const q = search.value.toLowerCase();
     const catF = catSel.value;
     const targetEvs = activeEventSort === "NONE" ? [] : [activeEventSort];
     const filtered = db.garments.filter(g => {
       const cat = getCategoryObj(g.categoryId);
       if (activeGroupFilter !== "ALL" && cat.groupId !== activeGroupFilter) return false;
       if (catF !== "ALL" && g.categoryId !== catF) return false;
+      if (eventMatches) return eventMatches(g);
       if (!q) return true;
-      return g.name.toLowerCase().includes(q) || g.colour.toLowerCase().includes(q) || (g.eventSequence || "").toLowerCase().includes(q);
+      return g.name.toLowerCase().includes(q) || g.colour.toLowerCase().includes(q) || getWearEventSequence(g).toLowerCase().includes(q);
     });
     const naturalOrder = sortGarmentsByRotation(filtered, targetEvs);
     if (frozenGarmentOrder && frozenFilterKey !== currentGarmentFilterKey()) { frozenGarmentOrder = null; frozenFilterKey = null; }
@@ -1089,7 +1332,7 @@
     }).join("");
   }
 
-  function buildCard(g, targetEvs, plannedIds = [], planDate = null) {
+  function buildCard(g, targetEvs, { plannedIds = [], planDate = null, inPlanner = false, showPlannerReason = false } = {}) {
     const type = getTypeObj(g.typeId); const grp = getGroupObj(getCategoryObj(g.categoryId).groupId);
     const last = getLastWornDate(g); const pred = getSequencePrediction(g);
     const isPlan = plannedIds.includes(g.id);
@@ -1100,7 +1343,7 @@
       const c = getEventCount(g, [e.code]);
       return `<span class="badge ${c === 0 ? 'zero' : ''}" style="background:${e.color}">${e.code}:${c}</span>`;
     }).join("");
-    return `<div class="g-card ${isPlan ? 'planned-highlight' : ''}">
+    return `<div class="g-card ${isPlan ? 'planned-highlight' : ''}"${inPlanner ? "" : ` data-garment-id="${escapeHtml(g.id)}" tabindex="-1" role="group" aria-label="${escapeHtml(g.name)}"`}>
       <div class="g-top"><div class="g-ident">
         <div class="g-icon" style="border-left:2px solid ${grp.color}">${renderGarmentIconHtml(g)}</div>
         <span class="swatch" style="background:${g.colourHex}"></span>
@@ -1110,10 +1353,12 @@
         ${matchNext ? `<span class="next-pill">Next:${pred.nextExpected}</span>` : ""}
         ${repeatWarn ? `<span class="warn-pill">Repeat</span>` : ""}
       </div></div>
-      <div class="g-mid"><span class="g-desc">${g.colour}${g.description ? " · " + g.description : ""}</span><div class="seq-wrap">${formatSequenceHtml(g.eventSequence)}</div></div>
+      <div class="g-mid"><span class="g-desc">${g.colour}${g.description ? " · " + g.description : ""}</span><div class="seq-wrap">${formatSequenceHtml(getWearEventSequence(g))}</div></div>
+      ${showPlannerReason ? plannerSuggestionReason(g, targetEvs) : ""}
       <div class="g-bot">
         <div class="badges-row">${badges}<span class="last-worn">${last ? last.slice(5) : "Never"}</span></div>
         <div class="card-btns">
+          ${inPlanner ? plannerGarmentButton(g) : ""}
           ${planDate ? `<button type="button" class="xs plan-toggle${isPlan ? " on" : ""}" data-plan-toggle="${escapeHtml(g.id)}" aria-pressed="${isPlan}" aria-label="${isPlan ? "Remove" : "Add"} ${escapeHtml(g.name)} ${isPlan ? "from" : "to"} plan">${isPlan ? "✓ Planned" : "+ Plan"}</button>` : ""}
           <button class="xs" onclick="openGarmentModal('${g.id}')">Edit</button>
           <button class="xs" onclick="openHistoryModal('${g.id}')">Log(${g.wearHistory.length})</button>
@@ -1123,21 +1368,68 @@
     </div>`;
   }
 
-  function clearGarmentFilters() { document.getElementById("searchInput").value = ""; activeGroupFilter = "ALL"; activeEventSort = "NONE"; renderGarments(); }
+  function resetGarmentSearch() {
+    document.getElementById("searchInput").value = "";
+    document.getElementById("garmentSearchMode").value = "text";
+  }
+  function clearGarmentFilters() { resetGarmentSearch(); activeGroupFilter = "ALL"; activeEventSort = "NONE"; renderGarments(); }
   function onEventSortChange() { activeEventSort = document.getElementById("eventSortFilter").value; renderGarments(); }
   function setViewMode(m) { viewMode = m; document.getElementById("viewGroupedBtn").classList.toggle("active", m === "grouped"); document.getElementById("viewFlatBtn").classList.toggle("active", m === "flat"); renderGarments(); }
   function toggleAllCategories(c) { db.categories.forEach(cat => collapsedCategories[cat.id] = c); renderGarments(); }
 
   // --- Tab 2: Vertical Collapsible Planner ---
+  function plannerGarmentButton(g) {
+    return `<button type="button" class="xs planner-view-garment" data-view-garment="${escapeHtml(g.id)}" aria-label="View ${escapeHtml(g.name)} on Garments tab" title="View item" onclick="event.stopPropagation();showGarmentOnTab(this.dataset.viewGarment)"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="8" r="3"/><path d="M6.5 18a5.5 5.5 0 0 1 11 0"/></svg></button>`;
+  }
+  function plannerSuggestionReason(g, targetEvents) {
+    const lastWorn = getLastWornDate(g);
+    const lastLabel = lastWorn ? new Date(`${lastWorn}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "Never";
+    if (!targetEvents || !targetEvents.length) {
+      return `<div class="planner-reason">Suggested by longest unworn · Last worn: ${lastLabel}</div>`;
+    }
+    const counts = targetEvents.map(code => `${escapeHtml(code)}:${getEventCount(g, [code])}`);
+    const total = getEventCount(g, targetEvents);
+    return `<div class="planner-reason">Suggested by fewest ${targetEvents.map(escapeHtml).join("/")} wears (${counts.join(", ")}; total ${total}) · Last worn: ${lastLabel}</div>`;
+  }
+  function navigatePlannerWeeks(direction) {
+    if (direction !== -1 && direction !== 1) return;
+    const from = selectedCalendarDate || TODAY_ISO;
+    plannerWeekOffset += direction;
+    selectedCalendarDate = toISO(addDays(new Date(`${from}T00:00:00`), direction * 7));
+    collapsedWeeks = { 0: false, 1: false, 2: false };
+    renderPlanner();
+    document.getElementById(`plannerDay-${selectedCalendarDate}`).scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  function showPlannerToday(moveFocus = false) {
+    plannerWeekOffset = 0;
+    selectedCalendarDate = TODAY_ISO;
+    collapsedWeeks[1] = false;
+    renderPlanner();
+    const title = document.getElementById("plannerTodayTitle");
+    title.style.scrollMarginTop = `${document.querySelector(".app-header").offsetHeight + 10}px`;
+    if (moveFocus) title.focus({ preventScroll: true });
+    title.scrollIntoView({ block: "start" });
+  }
   function toggleAllWeeks(c) { [0, 1, 2].forEach(i => collapsedWeeks[i] = c); renderPlanner(); }
   function renderPlanner() {
-    const labels = ["Last Full Week (Mon–Sun)", "Current Week — Planning", "Next Week — Planning"];
     const dow = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const weekStarts = [-1, 0, 1].map(offset => addDays(THIS_MON, (plannerWeekOffset + offset) * 7));
+    const formatDate = date => date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    const weekLabels = weekStarts.map(start => {
+      const iso = toISO(start);
+      if (iso === toISO(LAST_MON)) return "Last Full Week (Mon–Sun)";
+      if (iso === toISO(THIS_MON)) return "Current Week — Planning";
+      if (iso === toISO(addDays(THIS_MON, 7))) return "Next Week — Planning";
+      return `Week of ${formatDate(start)} – ${formatDate(addDays(start, 6))}`;
+    });
+    const rangeEnd = addDays(weekStarts[2], 6);
+    document.getElementById("plannerDateRange").textContent = `Showing ${formatDate(weekStarts[0])} – ${formatDate(rangeEnd)}`;
     let html = "";
     for (let w = 0; w < 3; w++) {
       let body = "";
       for (let d = 0; d < 7; d++) {
-        const dt = addDays(LAST_MON, w * 7 + d); const iso = toISO(dt);
+        const dt = addDays(weekStarts[w], d); const iso = toISO(dt);
+        const isToday = iso === TODAY_ISO;
         const plan = db.plannedDays.find(p => p.date === iso);
         const worn = [];
         db.garments.forEach(g => (g.wearHistory || []).forEach((l, idx) => { if (l.date === iso) worn.push({ g, events: l.events, idx }); }));
@@ -1146,35 +1438,46 @@
             (plan.plannedGarmentIds || []).map(gid => {
               const pg = db.garments.find(x => x.id === gid); if (!pg) return "";
               const done = worn.some(we => we.g.id === gid);
-              return `<div class="plan-g-row${done ? " done" : ""}">${garmentIdentHtml(pg)}${done ? `<span class="plan-done" aria-label="Worn">✓</span>` : `<button class="xs primary" onclick="event.stopPropagation();openWearModalFor('${iso}','${gid}')">Log</button>`}</div>`;
+              return `<div class="plan-g-row${done ? " done" : ""}">${garmentIdentHtml(pg)}<div class="planner-item-actions">${plannerGarmentButton(pg)}${done ? `<span class="plan-done" aria-label="Worn">✓</span>` : `<button class="xs primary" onclick="event.stopPropagation();openWearModalFor('${iso}','${gid}')">Log</button>`}</div></div>`;
             }).join("") + `</div>` : "";
-        const wornHtml = worn.map(we => `<div class="worn-row"><span>${we.g.name} ${(we.events || []).map(c => `<span class="badge" style="background:${getEventObj(c).color}">${c}</span>`).join(" ")}</span><button class="xs danger" onclick="event.stopPropagation();removeCalendarWear('${we.g.id}',${we.idx})">✕</button></div>`).join("");
-        body += `<div class="v-day-card ${iso === TODAY_ISO ? 'today' : ''} ${iso === selectedCalendarDate ? 'selected' : ''}" onclick="selectedCalendarDate='${iso}';renderPlanner();">
-          <div class="v-day-top"><div class="v-day-title">${dow[d]} ${dt.getDate()}/${dt.getMonth() + 1} ${iso === TODAY_ISO ? `<span class="today-pill">Today</span>` : ""}</div>${w >= 1 ? `<button class="xs" onclick="event.stopPropagation();openPlanModal('${iso}')">+ Plan</button>` : ""}</div>
+        const wornHtml = worn.map(we => `<div class="worn-row"><span>${escapeHtml(we.g.name)} ${(we.events || []).map(c => `<span class="badge" style="background:${getEventObj(c).color}">${c}</span>`).join(" ")}</span><div class="planner-item-actions">${plannerGarmentButton(we.g)}<button class="xs danger" onclick="event.stopPropagation();removeCalendarWear('${we.g.id}',${we.idx})">✕</button></div></div>`).join("");
+        body += `<div id="plannerDay-${iso}" class="v-day-card ${isToday ? 'today' : ''} ${iso === selectedCalendarDate ? 'selected' : ''}" onclick="selectedCalendarDate='${iso}';renderPlanner();">
+          <div class="v-day-top"><div class="v-day-title"${isToday ? ' id="plannerTodayTitle" tabindex="-1" aria-current="date"' : ""}>${isToday ? `<span class="today-pill">Today</span>` : ""}${dow[d]} ${dt.getDate()}/${dt.getMonth() + 1}</div>${w >= 1 ? `<button class="xs" onclick="event.stopPropagation();openPlanModal('${iso}')">+ Plan</button>` : ""}</div>
           ${planHtml}${wornHtml}
         </div>`;
       }
       html += `<div class="week-section ${collapsedWeeks[w] ? 'collapsed' : ''}">
-        <div class="week-header" onclick="collapsedWeeks[${w}]=!collapsedWeeks[${w}];renderPlanner();"><strong>${labels[w]}</strong><span class="chevron">▼</span></div>
+        <div class="week-header" onclick="collapsedWeeks[${w}]=!collapsedWeeks[${w}];renderPlanner();"><strong>${weekLabels[w]}</strong><span class="chevron">▼</span></div>
         <div class="week-body">${body}</div>
       </div>`;
     }
     document.getElementById("calendarContainer").innerHTML = html;
+    renderPlannerRotation();
+  }
+  function renderPlannerRotation() {
+    const section = document.getElementById("plannerSelectedDay");
+    const search = document.getElementById("plannerRotationSearch");
+    const mode = document.getElementById("plannerSearchMode");
     const banner = document.getElementById("plannerSelectedBanner"); const list = document.getElementById("plannerRotationList");
-    if (!selectedCalendarDate) { banner.style.display = "none"; list.innerHTML = ""; return; }
+    section.hidden = !selectedCalendarDate;
+    if (!selectedCalendarDate) { search.value = ""; mode.value = "text"; list.innerHTML = ""; return; }
     const plan = db.plannedDays.find(p => p.date === selectedCalendarDate);
     const evs = plan ? plan.events : []; const pIds = plan ? (plan.plannedGarmentIds || []) : [];
-    const canPlan = selectedCalendarDate >= toISO(addDays(LAST_MON, 7));
-    const dateLabel = new Date(`${selectedCalendarDate}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    const canPlan = selectedCalendarDate >= toISO(THIS_MON);
+    const dateLabel = (selectedCalendarDate === TODAY_ISO ? "Today, " : "") + new Date(`${selectedCalendarDate}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
     const plannedElsewhere = new Set(db.plannedDays
       .filter(p => p.date >= TODAY_ISO && p.date !== selectedCalendarDate)
       .flatMap(p => p.plannedGarmentIds || []));
     plannedElsewhere.forEach(id => { if (pIds.includes(id)) plannedElsewhere.delete(id); });
     const available = db.garments.filter(g => !plannedElsewhere.has(g.id));
     const hidden = db.garments.length - available.length;
-    banner.style.display = "flex";
     banner.innerHTML = `<div><strong>${canPlan ? "Planning " : ""}${escapeHtml(dateLabel)}</strong> ${evs.length ? "— Sorted for " + escapeHtml(evs.join(",")) : "— Longest unworn"}${canPlan ? ` · <span class="plan-count${pIds.length ? " on" : ""}">${pIds.length} planned</span>` : ""}${hidden ? ` · <span class="plan-hidden">${hidden} planned on other days hidden</span>` : ""}</div><button class="xs" aria-label="Close selected date" onclick="selectedCalendarDate=null;renderPlanner();">✕</button>`;
-    list.innerHTML = sortGarmentsByRotation(available, evs).map(g => buildCard(g, evs, pIds, canPlan ? selectedCalendarDate : null)).join("");
+    const q = search.value.trim().toLowerCase();
+    const eventMatches = getEventSearchMatcher(search, mode.value, document.getElementById("plannerSearchStatus"));
+    const matches = available.filter(eventMatches || (g => matchesPlannerGarmentSearch(g, q)));
+    list.innerHTML = sortGarmentsByRotation(matches, evs).map(g => buildCard(g, evs, {
+      plannedIds: pIds, planDate: canPlan ? selectedCalendarDate : null, inPlanner: true, showPlannerReason: true
+    })).join("") || `<div class="plan-empty" role="status">${q ? "No available garments match your search." : "No garments available for this date."}</div>`;
   }
   function getPlanConflictMessage(iso, gid) {
     const plannedDates = db.plannedDays
@@ -1213,6 +1516,8 @@
     const btn = e.target.closest("[data-plan-toggle]"); if (!btn || !selectedCalendarDate) return;
     toggleQuickPlan(selectedCalendarDate, btn.dataset.planToggle);
   });
+  attachEventSearchChipHandler("garmentEventSearchChips", "searchInput", renderGarments);
+  attachEventSearchChipHandler("plannerEventSearchChips", "plannerRotationSearch", renderPlannerRotation);
   function removeCalendarWear(gid, idx) {
     const g = db.garments.find(x => x.id === gid);
     if (g) { g.wearHistory.splice(idx, 1); persist(); renderPlanner(); }
@@ -1400,7 +1705,7 @@
   function renderTypeIconPicker() {
     document.getElementById("tIconPicker").innerHTML =
       `<div class="svg-tile ${selectedTypeSvgKey === '' ? 'active' : ''}" onclick="selectedTypeSvgKey='';renderTypeIconPicker();renderTypeSwatchPreview();"><span style="padding:8px 0;">None</span><span>No SVG</span></div>` +
-      SVG_LIBRARY.map(i => `<div class="svg-tile ${selectedTypeSvgKey === i.key ? 'active' : ''}" onclick="selectedTypeSvgKey='${i.key}';renderTypeIconPicker();renderTypeSwatchPreview();">${i.svg}<span>${i.label}</span></div>`).join("");
+      SVG_LIBRARY.map(i => `<div class="svg-tile ${selectedTypeSvgKey === i.key ? 'active' : ''}" onclick="selectedTypeSvgKey='${i.key}';renderTypeIconPicker();renderTypeSwatchPreview();">${i.svg}<span>${escapeHtml(i.label)}</span></div>`).join("");
   }
   function renderTypeSwatchPreview() {
     const tint = document.getElementById("tUseColorCb").checked;
@@ -1456,7 +1761,7 @@
     const m = document.getElementById("gSvgMode").value;
     document.getElementById("gLibWrap").style.display = m === "library" ? "block" : "none";
     document.getElementById("gCustomWrap").style.display = m === "custom" ? "block" : "none";
-    if (m === "library") document.getElementById("gLibPicker").innerHTML = SVG_LIBRARY.map(i => `<div class="svg-tile ${selectedGarmentLibKey === i.key ? 'active' : ''}" onclick="selectedGarmentLibKey='${i.key}';onGarmentSvgModeChange();">${i.svg}<span>${i.label}</span></div>`).join("");
+    if (m === "library") document.getElementById("gLibPicker").innerHTML = SVG_LIBRARY.map(i => `<div class="svg-tile ${selectedGarmentLibKey === i.key ? 'active' : ''}" onclick="selectedGarmentLibKey='${i.key}';onGarmentSvgModeChange();">${i.svg}<span>${escapeHtml(i.label)}</span></div>`).join("");
     updateGarmentModalPreview();
   }
   function updateGarmentModalPreview() {
@@ -1527,7 +1832,7 @@
     historyGarmentId = gid;
     document.getElementById("histModalTitle").textContent = g.name;
     const evTotals = db.events.map(e => `<span class="badge" style="background:${escapeHtml(e.color)}">${escapeHtml(e.code)}:${getEventCount(g, [e.code])}</span>`).join(" ");
-    document.getElementById("histSummary").innerHTML = `Logged: <strong>${g.wearHistory.length}</strong> · Seq: ${formatSequenceHtml(g.eventSequence) || "None"}<div class="hist-totals">${evTotals}</div><div>Tap a letter on an entry to add or remove that event.</div>`;
+    document.getElementById("histSummary").innerHTML = `Logged: <strong>${g.wearHistory.length}</strong> · Seq: ${formatSequenceHtml(getWearEventSequence(g)) || "None"}<div class="hist-totals">${evTotals}</div><div>Tap a letter on an entry to add or remove that event.</div>`;
     const list = g.wearHistory.map((l, idx) => ({ ...l, idx })).sort((a, b) => b.date.localeCompare(a.date));
     document.getElementById("histList").innerHTML = list.length ? list.map(i => {
       const evs = i.events || [];
@@ -1580,12 +1885,16 @@
           <span class="type-pill">${escapeHtml(getTypeObj(g.typeId).shortName)}</span>`;
   }
 
+  function matchesPlannerGarmentSearch(g, q) {
+    if (!q) return true;
+    const type = getTypeObj(g.typeId);
+    return [g.name, g.colour, type.name, type.shortName].some(v => String(v || "").toLowerCase().includes(q));
+  }
   function renderPlanGarmentChecklist() {
     const q = document.getElementById("planGarmentSearch").value.trim().toLowerCase();
-    const matches = g => !q || [g.name, g.colour, getTypeObj(g.typeId).name, getTypeObj(g.typeId).shortName].some(v => String(v || "").toLowerCase().includes(q));
     const sections = db.categories.map(cat => {
       const all = db.garments.filter(g => getCategoryObj(g.categoryId).id === cat.id);
-      const items = all.filter(matches);
+      const items = all.filter(g => matchesPlannerGarmentSearch(g, q));
       if (!items.length) return "";
       const grp = getGroupObj(cat.groupId);
       const picked = all.filter(g => tempPlanGarmentIds.includes(g.id)).length;

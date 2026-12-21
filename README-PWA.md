@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.9.14)
+# Wardrobe Tracker PWA (v1.9.22)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -18,9 +18,13 @@ The header reminder opens **Data & Backups** and shows the age of the last backu
 
 Garments, event letters, and category groups offer 40 named preset colours plus a custom colour box for any colour. Choosing a garment preset also fills in **Colour Name** when it's blank or still a preset name.
 
+The icon library includes 178 views. Pick one as a garment type's default or choose **Library** when editing an individual garment to override it. Both choices use the same icon sizing and tint settings across the app.
+
 ## Event letters
 
 Tap **Edit** beside an event letter to load it into the form, change its letter, label or colour, then tap **Update** (or **Cancel**). Changing the letter also updates garment event sequences, wear logs and day plans that use it. Event letters are a single A–Z character.
+
+On **Garments** and in the selected-day **Planner** rotation list, choose **Has all** and enter `KWF` or `K, W, F` to find items with all three letters in any order. You can also tap event-letter chips to build the search. Choose **Missing any** to find items missing at least one of those letters. Both modes check the starting sequence and logged wears, not planned events. Choose **Text** to return to regular search.
 
 ## Stable list while editing
 
@@ -32,9 +36,15 @@ Buttons, inputs, filter pills and colour swatches are sized for fingers (about 4
 
 ## Planner: Plan Day sheet
 
+The first time you open **Planner** after loading the app, it selects and scrolls to the highlighted **Today** card and shows today's rotation suggestions. Use the **Today** button above the calendar to jump back after browsing other dates. **Earlier** and **Later** move the three-week window by one week so you can browse farther into your wear history or future plans.
+
+Tap the person-icon button beside a planned or worn item, or on a rotation suggestion, to open the **Garments** tab and jump to that item's full card. The app expands the item's category and clears filters only if they would hide it.
+
 Tapping a day opens a sheet where **Planned Garments** are grouped into collapsible category sections, each showing how many items are picked. Rows match the Garments list (icon, colour dot, name, colour and type). Use **+ Expand** / **− Collapse**, or the search box to filter by name, colour or type. Picked items appear as chips at the top; tap a chip to remove it. When reopening a planned day, only the sections containing picked items are expanded. Clear / Cancel / Save Plan stay pinned at the bottom of the sheet. On the Planner itself, each planned item uses the same row (icon, colour dot, name, colour, type) with a **Log** button, or a green ✓ once worn.
 
 Tapping a day in the current or next week shows the rotation list for that date. Each garment card has a **+ Plan** button to add it to that day's plan in one tap; it changes to **✓ Planned** (tap again to remove). The banner shows how many items are planned. Items already planned for a different day (today or later) are left out of the list so it only suggests garments that are still free; the banner shows how many were hidden. In the Plan Day sheet, selecting an item that is planned for another upcoming day or was worn in the prior 7 days shows a warning and asks for confirmation; you can choose to keep it planned anyway.
+
+Use the search box below the selected date's banner to filter rotation suggestions by garment name, colour, or type (including its abbreviation); event chips can build event-letter searches. Matching garments keep their rotation order, and items planned for other days stay hidden. Each suggestion explains its ranking with counts for the selected day's event letters and the last worn date, or the longest-unworn date when no event is selected.
 
 Opening the original HTML file directly still works, but browsers do not install PWAs from `file:` URLs and the hosted app cannot read data saved there. Use an HTTP localhost server for desktop testing or an HTTPS URL for phone installation.
 
@@ -45,3 +55,5 @@ The Stats tab opens with **Wears by Event**. Tap an event letter to list every g
 ## Event letters on wear logs
 
 Every wear can record its event letter, so the W/K/G/D counts on garment cards (and Stats) go up when you log it. Tapping **Log** on a planned item opens the Log Garment Wear sheet with the garment, date and that day's event letters already ticked; pick or change the letter, then save. A wear can still be saved without a letter (for example a quick **+Wear**); it is logged by date only and doesn't add to the letter counts. In a garment's **Log** history, each entry shows its letters as buttons: tap a letter to add or remove it. Entries with no event are highlighted with "No event" so you can add one later, and the per-event totals are shown at the top.
+
+Garment cards and wear history show logged event letters after the starting sequence (for example, logging **F** changes `KG2` to `KG2F`). Wears without letters leave the sequence unchanged, and editing or deleting a log updates its letters in the sequence. Use **Edit** on the garment to change only the starting sequence.
