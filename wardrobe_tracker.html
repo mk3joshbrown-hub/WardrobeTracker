@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.9.26)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.9.27)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -310,6 +310,18 @@
     .svg-tile.active { border-color: var(--primary); background: var(--primary-soft); }
     .svg-tile svg { width: 32px; height: 28px; display: block; }
     .svg-tile span { font-size: 0.6rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .library-icon-tools { margin-top: 8px; }
+    .library-icon-tools input { flex: 1; min-width: 0; }
+    .library-icon-gallery {
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); max-height: min(52vh, 360px);
+      overflow-y: auto; padding: 3px; margin-bottom: 8px;
+    }
+    .library-icon-gallery .svg-tile { min-width: 0; min-height: 84px; padding: 8px 6px; justify-content: flex-start; }
+    .library-icon-gallery .svg-tile svg { width: 48px; height: 42px; }
+    .library-icon-gallery .library-icon-label { color: var(--text); font-size: 0.72rem; white-space: normal; overflow-wrap: anywhere; }
+    .library-icon-gallery .svg-tile:focus-visible { outline: 2px solid var(--primary); }
+    .library-icon-gallery .plan-empty { grid-column: 1 / -1; }
+    #libraryIconStatus { color: var(--text); }
     .swatch-strip { display: flex; gap: 8px; align-items: center; background: var(--bg); border: 1px solid var(--border); padding: 8px; border-radius: 8px; margin-top: 6px; overflow-x: auto; }
     .swatch-item { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.64rem; color: var(--muted); }
     .swatch-item svg { width: 32px; height: 28px; }
@@ -396,7 +408,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.26</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.27</span></div>
       <div class="header-backup-row">
         <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
           <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
@@ -563,26 +575,13 @@
         <h3>SVG Library</h3>
         <details class="library-icon-manager">
           <summary>Manage icons</summary>
-          <form onsubmit="saveLibraryIcon(event)">
-            <div class="f-group">
-              <label for="libraryIconSelect">Library icon</label>
-              <select id="libraryIconSelect" onchange="loadLibraryIconEditor()"></select>
-            </div>
-            <div class="f-group">
-              <label for="libraryIconName">Icon name</label>
-              <input id="libraryIconName" type="text" maxlength="80" required />
-            </div>
-            <div class="f-group">
-              <label for="libraryIconMarkup">SVG markup</label>
-              <textarea id="libraryIconMarkup" rows="5" maxlength="50000" required aria-describedby="libraryIconHelp" placeholder="&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;...&lt;/svg&gt;"></textarea>
-              <p class="set-sub" id="libraryIconHelp">Paste a complete SVG made of shapes and paths. Scripts, styles and linked resources are not supported.</p>
-            </div>
-            <div class="inline-form">
-              <button type="submit" class="primary sm">Save icon</button>
-              <button type="button" class="sm danger" id="deleteLibraryIconBtn" onclick="deleteLibraryIcon()" hidden>Delete icon</button>
-            </div>
-            <div id="libraryIconStatus" class="form-status" role="status"></div>
-          </form>
+          <div class="inline-form library-icon-tools">
+            <input id="libraryIconSearch" type="search" aria-label="Search SVG icons" placeholder="Search icons by name..." oninput="renderLibraryIconGallery()" />
+            <button type="button" id="addLibraryIconBtn" class="primary sm" onclick="openLibraryIconEditor()">+ Add icon</button>
+          </div>
+          <p id="libraryIconCount" class="colour-hint" role="status"></p>
+          <div id="libraryIconStatus" class="form-status" role="status"></div>
+          <div id="libraryIconGallery" class="svg-grid library-icon-gallery" role="group" aria-label="SVG icon gallery"></div>
         </details>
       </div>
 
@@ -795,6 +794,27 @@
         <button type="submit" class="sm primary">Save Type</button>
       </div>
     </div>
+  </form>
+</dialog>
+
+<dialog id="libraryIconModal" aria-labelledby="libraryIconModalTitle">
+  <div class="sheet-head"><h3 id="libraryIconModalTitle">Add SVG icon</h3><button type="button" class="xs ghost" aria-label="Close icon editor" onclick="this.closest('dialog').close()">✕</button></div>
+  <form onsubmit="saveLibraryIcon(event)">
+    <div class="f-group">
+      <label for="libraryIconName">Icon name</label>
+      <input id="libraryIconName" type="text" maxlength="80" required />
+    </div>
+    <div class="f-group">
+      <label for="libraryIconMarkup">SVG markup</label>
+      <textarea id="libraryIconMarkup" rows="5" maxlength="50000" required aria-describedby="libraryIconHelp" placeholder="&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;...&lt;/svg&gt;"></textarea>
+      <p class="set-sub" id="libraryIconHelp">Paste a complete SVG made of shapes and paths. Scripts, styles and linked resources are not supported.</p>
+    </div>
+    <div class="inline-form">
+      <button type="submit" class="primary sm">Save icon</button>
+      <button type="button" class="sm" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="button" class="sm danger" id="deleteLibraryIconBtn" onclick="deleteLibraryIcon()" hidden>Delete icon</button>
+    </div>
+    <div id="libraryIconError" class="form-status" role="alert"></div>
   </form>
 </dialog>
 
@@ -1795,28 +1815,47 @@
     return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
   }
   function showLibraryIconStatus(message, isError = false) {
-    const status = document.getElementById("libraryIconStatus");
-    status.style.color = isError ? "var(--danger)" : "";
-    status.textContent = message;
+    document.getElementById(isError ? "libraryIconError" : "libraryIconStatus").textContent = message;
   }
-  function loadLibraryIconEditor() {
-    const icon = getLibraryIcon(document.getElementById("libraryIconSelect").value);
+  function openLibraryIconEditor(key = "") {
+    const dialog = document.getElementById("libraryIconModal");
+    const icon = getLibraryIcon(key);
+    if (key && !icon) return showLibraryIconStatus("This icon is no longer in the library.");
+    dialog.dataset.iconKey = key;
+    document.getElementById("libraryIconModalTitle").textContent = icon ? "Edit or rename SVG icon" : "Add SVG icon";
     document.getElementById("libraryIconName").value = icon?.label || "";
     document.getElementById("libraryIconMarkup").value = icon?.svg || "";
     document.getElementById("deleteLibraryIconBtn").hidden = !icon;
     showLibraryIconStatus("");
+    showLibraryIconStatus("", true);
+    dialog.showModal();
+    document.getElementById("libraryIconName").focus();
   }
-  function renderLibraryIconEditor() {
-    const select = document.getElementById("libraryIconSelect");
-    const key = select.value;
+  function renderLibraryIconGallery() {
+    const query = document.getElementById("libraryIconSearch").value.trim().toLowerCase();
     const icons = getLibraryIcons().sort((a, b) => a.label.localeCompare(b.label));
-    select.replaceChildren(new Option("New icon", ""), ...icons.map(icon => new Option(icon.label, icon.key)));
-    if (getLibraryIcon(key)) select.value = key;
-    loadLibraryIconEditor();
+    const matches = query ? icons.filter(icon => icon.label.toLowerCase().includes(query)) : icons;
+    const count = query ? `${matches.length} of ${icons.length}` : icons.length;
+    document.getElementById("libraryIconCount").textContent = `${count} icon${icons.length === 1 ? "" : "s"}`;
+    document.getElementById("libraryIconGallery").innerHTML = matches.map(icon => `
+      <button type="button" class="svg-tile" data-library-icon="${escapeHtml(icon.key)}" aria-label="Edit ${escapeHtml(icon.label)}">
+        <span aria-hidden="true">${icon.svg}</span>
+        <span class="library-icon-label">${escapeHtml(icon.label)}</span>
+      </button>`).join("") || `<div class="plan-empty">${icons.length ? "No icons match your search." : "No icons in the library. Add one to get started."}</div>`;
+  }
+  document.getElementById("libraryIconGallery").addEventListener("click", event => {
+    const tile = event.target.closest("[data-library-icon]");
+    if (tile) openLibraryIconEditor(tile.dataset.libraryIcon);
+  });
+  function finishLibraryIconEdit(message, key = "") {
+    document.getElementById("libraryIconModal").close();
+    showLibraryIconStatus(message);
+    const tile = key ? document.querySelector(`#libraryIconGallery [data-library-icon="${CSS.escape(key)}"]`) : null;
+    (tile || document.getElementById("addLibraryIconBtn")).focus();
   }
   function saveLibraryIcon(event) {
     event.preventDefault();
-    const key = document.getElementById("libraryIconSelect").value || makeId("icon");
+    const key = document.getElementById("libraryIconModal").dataset.iconKey || makeId("icon");
     const label = document.getElementById("libraryIconName").value.trim();
     if (!label || label.length > 80) return showLibraryIconStatus("Enter a name of 1 to 80 characters.", true);
     let svg;
@@ -1828,13 +1867,10 @@
     const updated = {
       ...db, svgLibraryChanges: [...db.svgLibraryChanges.filter(icon => icon.key !== key), { key, label, svg }]
     };
-    if (!commitLibraryChange(updated)) return;
-    document.getElementById("libraryIconSelect").value = key;
-    loadLibraryIconEditor();
-    showLibraryIconStatus(`Saved ${label}.`);
+    if (commitLibraryChange(updated)) finishLibraryIconEdit(`Saved ${label}.`, key);
   }
   function deleteLibraryIcon() {
-    const icon = getLibraryIcon(document.getElementById("libraryIconSelect").value);
+    const icon = getLibraryIcon(document.getElementById("libraryIconModal").dataset.iconKey);
     if (!icon) return showLibraryIconStatus("Select an icon to delete.", true);
     const { key, label } = icon;
     const assigned = db.garmentTypes.some(type => type.svgKey === key) ||
@@ -1850,7 +1886,7 @@
         ? { ...garment, svgKey: "", svgMode: garment.svgMode === "library" ? "type" : garment.svgMode }
         : garment)
     };
-    if (commitLibraryChange(updated)) showLibraryIconStatus(`Deleted ${label}.`);
+    if (commitLibraryChange(updated)) finishLibraryIconEdit(`Deleted ${label}.`);
   }
   function commitLibraryChange(updated) {
     try {
@@ -1865,7 +1901,7 @@
     return true;
   }
   function renderSettings() {
-    renderLibraryIconEditor();
+    renderLibraryIconGallery();
     document.getElementById("settingsVerBadge").textContent = "v" + db.currentVersion;
     document.getElementById("typeRefList").innerHTML = db.garmentTypes.map(t => {
       const lib = getLibraryIcon(t.svgKey);

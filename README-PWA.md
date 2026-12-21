@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.9.26)
+# Wardrobe Tracker PWA (v1.9.27)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -18,7 +18,11 @@ The header reminder opens **Data & Backups** and shows the age of the last backu
 
 Open **Preset Colours** to see the 40 named swatches for garments, event letters, or category groups. Tap it again to hide the swatches and save space. The custom colour box stays visible either way. Choosing a garment preset also fills in **Colour Name** when it's blank or still a preset name.
 
-The icon library starts with 178 views. In **Settings > SVG Library > Manage icons**, choose **New icon**, give it a name, and paste a complete `<svg>...</svg>` made of static shapes and paths. Select an existing icon to rename it, replace its markup, or delete it. Renames and edits keep existing assignments. Deleting an assigned icon resets individual garments to their type's icon and makes any type using the deleted icon show its initials. Library changes are included in exported wardrobe backups; older backups without library changes use the built-in icons.
+## SVG Library
+
+Open **Settings > SVG Library > Manage icons** to browse the gallery, which starts with 178 labelled previews. Scroll the gallery to see every icon, or search by name. Choose **+ Add icon**, give it a name, and paste a complete `<svg>...</svg>` made of static shapes and paths. Tap any preview to edit its markup, rename it in the **Icon name** field, or delete it.
+
+Renames and edits keep existing assignments. Deleting an assigned icon resets individual garments to their type's icon and makes any type using the deleted icon show its initials. Library changes are included in exported wardrobe backups; older backups without library changes use the built-in icons.
 
 Pick a library icon as a garment type's default or choose **Library** when editing an individual garment to override it. Both choices use the same icon sizing and tint settings across the app.
 
