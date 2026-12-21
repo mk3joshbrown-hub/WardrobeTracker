@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.9.27)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.9.28)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -390,6 +390,11 @@
     .plan-selected:empty { display: none; }
     .plan-chip { min-height: 36px; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; gap: 6px; border-color: var(--primary); background: var(--primary-soft); }
     .plan-g-sections { margin-top: 8px; display: flex; flex-direction: column; }
+    .plan-top-picks { padding: 9px; margin-bottom: 8px; border: 1px solid rgba(56,189,248,0.4); border-radius: 9px; background: var(--primary-soft); }
+    .plan-top-picks h4 { margin: 0 0 4px; font-size: 0.84rem; color: var(--text); }
+    .plan-top-picks > p { margin: 0 0 7px; color: var(--muted); font-size: 0.72rem; }
+    .plan-top-picks .plan-item-wrap + .plan-item-wrap { margin-top: 5px; }
+    .plan-pick-reason { padding-left: 42px; color: var(--muted); font-size: 0.68rem; line-height: 1.35; }
     .plan-cat-header { width: 100%; min-height: 48px; font: inherit; text-align: left; color: var(--text); }
     .plan-g-sections .plan-g-item { display: flex; margin: 0; font-size: 0.82rem; font-weight: 400; color: var(--text); align-items: center; gap: 8px; min-height: 52px; padding: 6px 10px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
     .plan-g-sections .plan-g-item.selected { border-color: var(--primary); background: var(--primary-soft); }
@@ -408,7 +413,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.27</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.28</span></div>
       <div class="header-backup-row">
         <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
           <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
@@ -2129,23 +2134,39 @@
     const type = getTypeObj(g.typeId);
     return [g.name, g.colour, type.name, type.shortName].some(v => String(v || "").toLowerCase().includes(q));
   }
+  function getPlanEventCodes() {
+    return Array.from(document.querySelectorAll('#planEventChips input[name="planEvCb"]:checked'), input => input.value);
+  }
+  function renderPlanGarmentItem(g, iso, eventCodes, { topPick = false } = {}) {
+    const on = tempPlanGarmentIds.includes(g.id);
+    const conflict = getPlanConflictMessage(iso, g.id);
+    return `<div class="plan-item-wrap"><label class="plan-g-item${on ? " selected" : ""}">
+      <input type="checkbox" data-garment-id="${escapeHtml(g.id)}" ${on ? "checked" : ""} aria-label="Plan ${escapeHtml(g.name)}" />
+      ${garmentIdentHtml(g)}
+    </label>${topPick ? `<div class="plan-pick-reason">${plannerSuggestionReason(g, eventCodes)}</div>` : ""}${conflict ? `<span class="plan-conflict">⚠ ${escapeHtml(conflict)} Select anyway to keep it planned.</span>` : ""}</div>`;
+  }
+  function renderPlanTopPicks(garments, iso, eventCodes) {
+    if (!garments.length) return "";
+    const orderLabel = eventCodes.length ? `Fewest ${eventCodes.join("/")} wears first` : "Longest unworn first";
+    return `<section class="plan-top-picks" aria-labelledby="planTopPicksTitle">
+      <h4 id="planTopPicksTitle">Top picks</h4>
+      <p>Suggested by ${escapeHtml(orderLabel)}. All garments remain available in their categories below.</p>
+      ${garments.map(g => renderPlanGarmentItem(g, iso, eventCodes, { topPick: true })).join("")}
+    </section>`;
+  }
   function renderPlanGarmentChecklist() {
     const q = document.getElementById("planGarmentSearch").value.trim().toLowerCase();
+    const iso = document.getElementById("planDateInput").value;
+    const eventCodes = getPlanEventCodes();
+    const topPicks = sortGarmentsByRotation(db.garments.filter(g => matchesPlannerGarmentSearch(g, q)), eventCodes).slice(0, 3);
     const sections = db.categories.map(cat => {
       const all = db.garments.filter(g => getCategoryObj(g.categoryId).id === cat.id);
-      const items = all.filter(g => matchesPlannerGarmentSearch(g, q));
+      const items = sortGarmentsByRotation(all.filter(g => matchesPlannerGarmentSearch(g, q)), eventCodes);
       if (!items.length) return "";
       const grp = getGroupObj(cat.groupId);
       const picked = all.filter(g => tempPlanGarmentIds.includes(g.id)).length;
       const collapsed = !q && !!planCollapsedCats[cat.id];
-      const rows = items.map(g => {
-        const on = tempPlanGarmentIds.includes(g.id);
-        const conflict = getPlanConflictMessage(document.getElementById("planDateInput").value, g.id);
-        return `<div class="plan-item-wrap"><label class="plan-g-item${on ? " selected" : ""}">
-          <input type="checkbox" data-garment-id="${escapeHtml(g.id)}" ${on ? "checked" : ""} aria-label="Plan ${escapeHtml(g.name)}" />
-          ${garmentIdentHtml(g)}
-        </label>${conflict ? `<span class="plan-conflict">⚠ ${escapeHtml(conflict)} Select anyway to keep it planned.</span>` : ""}</div>`;
-      }).join("");
+      const rows = items.map(g => renderPlanGarmentItem(g, iso, eventCodes)).join("");
       return `<div class="cat-section${collapsed ? " collapsed" : ""}">
         <button type="button" class="cat-header plan-cat-header" data-cat-id="${escapeHtml(cat.id)}" aria-expanded="${!collapsed}">
           <span class="cat-header-left"><span class="cat-bar" style="background:${escapeHtml(grp.color)}"></span><span class="cat-title">${escapeHtml(cat.name)}</span><span class="group-tag" style="background:${escapeHtml(grp.color)}">${escapeHtml(grp.name)}</span></span>
@@ -2154,8 +2175,16 @@
         <div class="cat-body">${rows}</div>
       </div>`;
     }).join("");
-    document.getElementById("planGarmentChecklist").innerHTML = sections || `<div class="plan-empty">No garments match "${escapeHtml(q)}".</div>`;
+    document.getElementById("planGarmentChecklist").innerHTML =
+      renderPlanTopPicks(topPicks, iso, eventCodes) +
+      (sections || `<div class="plan-empty">${q ? `No garments match "${escapeHtml(q)}".` : "No garments available to plan."}</div>`);
     renderPlanSelectedSummary();
+  }
+  function onPlanEventChange(event) {
+    const code = event.target.value;
+    renderPlanGarmentChecklist();
+    const eventInput = Array.from(document.querySelectorAll('#planEventChips input[name="planEvCb"]')).find(input => input.value === code);
+    eventInput?.focus({ preventScroll: true });
   }
   function renderPlanSelectedSummary() {
     const picked = tempPlanGarmentIds.map(id => db.garments.find(g => g.id === id)).filter(Boolean);
@@ -2173,6 +2202,7 @@
   }
   function setupPlanGarmentChecklist() {
     const list = document.getElementById("planGarmentChecklist");
+    document.getElementById("planEventChips").addEventListener("change", onPlanEventChange);
     list.addEventListener("change", e => {
       const id = e.target.dataset && e.target.dataset.garmentId; if (!id) return;
       if (e.target.checked) {
@@ -2183,13 +2213,21 @@
         }
       }
       togglePlanGarment(id, e.target.checked);
-      e.target.closest(".plan-g-item").classList.toggle("selected", e.target.checked);
-      const section = e.target.closest(".cat-section");
-      const catId = section.querySelector(".plan-cat-header").dataset.catId;
-      const all = db.garments.filter(g => getCategoryObj(g.categoryId).id === catId);
-      const picked = all.filter(g => tempPlanGarmentIds.includes(g.id)).length;
-      const count = section.querySelector(".plan-count");
-      count.textContent = `${picked}/${all.length}`; count.classList.toggle("on", picked > 0);
+      list.querySelectorAll("[data-garment-id]").forEach(input => {
+        if (input.dataset.garmentId !== id) return;
+        input.checked = e.target.checked;
+        input.closest(".plan-g-item").classList.toggle("selected", e.target.checked);
+      });
+      db.categories.forEach(cat => {
+        const header = [...list.querySelectorAll(".plan-cat-header")].find(item => item.dataset.catId === cat.id);
+        if (!header) return;
+        const section = header.closest(".cat-section");
+        const all = db.garments.filter(g => getCategoryObj(g.categoryId).id === cat.id);
+        const picked = all.filter(g => tempPlanGarmentIds.includes(g.id)).length;
+        const count = section.querySelector(".plan-count");
+        count.textContent = `${picked}/${all.length}`;
+        count.classList.toggle("on", picked > 0);
+      });
       renderPlanSelectedSummary();
     });
     list.addEventListener("click", e => {

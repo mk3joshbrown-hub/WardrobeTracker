@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.9.27)
+# Wardrobe Tracker PWA (v1.9.28)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -46,7 +46,7 @@ The first time you open **Planner** after loading the app, it selects and scroll
 
 Tap the person-icon button beside a planned or worn item, or on a rotation suggestion, to open the **Garments** tab and jump to that item's full card. The app expands the item's category and clears filters only if they would hide it.
 
-Tapping a day opens a sheet where **Planned Garments** are grouped into collapsible category sections, each showing how many items are picked. Rows match the Garments list (icon, colour dot, name, colour and type). Use **+ Expand** / **− Collapse**, or the search box to filter by name, colour or type. Picked items appear as chips at the top; tap a chip to remove it. When reopening a planned day, only the sections containing picked items are expanded. Clear / Cancel / Save Plan stay pinned at the bottom of the sheet. On the Planner itself, each planned item uses the same row (icon, colour dot, name, colour, type) with a **Log** button, or a green ✓ once worn.
+Tapping a day opens a sheet where **Planned Garments** are grouped into collapsible category sections, each showing how many items are picked. Items in each category use the same event-aware rotation order as the Planner suggestions: fewest wears for the selected event tags first, then longest unworn; with no tags, longest unworn comes first. A **Top picks** section highlights the first three matching suggestions. These suggestions do not restrict the checklist: every matching garment remains available in its category, and selecting it in either location updates both. Use **+ Expand** / **− Collapse**, or the search box to filter by name, colour or type. Picked items appear as chips at the top; tap a chip to remove it. When reopening a planned day, only the sections containing picked items are expanded. Clear / Cancel / Save Plan stay pinned at the bottom of the sheet. On the Planner itself, each planned item uses the same row (icon, colour dot, name, colour, type) with a **Log** button, or a green ✓ once worn.
 
 Tapping a day in the current or next week shows the rotation list for that date. Each garment card has a **+ Plan** button to add it to that day's plan in one tap; it changes to **✓ Planned** (tap again to remove). The banner shows how many items are planned. Items already planned for a different day (today or later) are left out of the list so it only suggests garments that are still free; the banner shows how many were hidden. In the Plan Day sheet, selecting an item that is planned for another upcoming day or was worn in the prior 7 days shows a warning and asks for confirmation; you can choose to keep it planned anyway.
 
