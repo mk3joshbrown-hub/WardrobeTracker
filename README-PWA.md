@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.9.22)
+# Wardrobe Tracker PWA (v1.9.26)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -16,15 +16,17 @@ The header reminder opens **Data & Backups** and shows the age of the last backu
 
 ## Colours
 
-Garments, event letters, and category groups offer 40 named preset colours plus a custom colour box for any colour. Choosing a garment preset also fills in **Colour Name** when it's blank or still a preset name.
+Open **Preset Colours** to see the 40 named swatches for garments, event letters, or category groups. Tap it again to hide the swatches and save space. The custom colour box stays visible either way. Choosing a garment preset also fills in **Colour Name** when it's blank or still a preset name.
 
-The icon library includes 178 views. Pick one as a garment type's default or choose **Library** when editing an individual garment to override it. Both choices use the same icon sizing and tint settings across the app.
+The icon library starts with 178 views. In **Settings > SVG Library > Manage icons**, choose **New icon**, give it a name, and paste a complete `<svg>...</svg>` made of static shapes and paths. Select an existing icon to rename it, replace its markup, or delete it. Renames and edits keep existing assignments. Deleting an assigned icon resets individual garments to their type's icon and makes any type using the deleted icon show its initials. Library changes are included in exported wardrobe backups; older backups without library changes use the built-in icons.
+
+Pick a library icon as a garment type's default or choose **Library** when editing an individual garment to override it. Both choices use the same icon sizing and tint settings across the app.
 
 ## Event letters
 
 Tap **Edit** beside an event letter to load it into the form, change its letter, label or colour, then tap **Update** (or **Cancel**). Changing the letter also updates garment event sequences, wear logs and day plans that use it. Event letters are a single A–Z character.
 
-On **Garments** and in the selected-day **Planner** rotation list, choose **Has all** and enter `KWF` or `K, W, F` to find items with all three letters in any order. You can also tap event-letter chips to build the search. Choose **Missing any** to find items missing at least one of those letters. Both modes check the starting sequence and logged wears, not planned events. Choose **Text** to return to regular search.
+On **Garments** and in the selected-day **Planner** rotation list, choose **Has all** and enter `KWF` or `K, W, F` to find items with all three letters in any order. You can also tap event-letter chips to build the search. Choose **Missing any** to find items missing at least one of those letters, or **Missing all** to find items with none of them. These modes check the starting sequence and logged wears, not planned events. Choose **Text** to return to regular search.
 
 ## Stable list while editing
 
@@ -50,7 +52,7 @@ Opening the original HTML file directly still works, but browsers do not install
 
 ## Stats: Wears by Event
 
-The Stats tab opens with **Wears by Event**. Tap an event letter to list every garment worn for that event, using the same row as the Planner (icon, colour dot, name, colour, type). Each row shows its rank, the number of wears for that event and the last date worn ("No date" for wears that come only from the starting event sequence). Use **Order** to switch between Most worn, Recently worn, Longest ago and **Not yet worn**. Not yet worn lists garments with no wears for that event in the chosen period, oldest last-worn (any event) first, showing "Never" if the item has no dated wears. The **Period** selector at the top of Stats applies to every card (event list, event breakdown bars, **Garment Wear Counts**, group balance and category averages): All time, Last 30 days or This year. **Garment Wear Counts** ranks every garment by wears in the period (Most or Least worn) with per-event letter badges, so you can compare items side by side. Date-limited views count dated wear logs only; All time also includes starting event sequences. Versatility remains an all-time summary.
+The Stats tab opens with **Wears by Event**. Tap event letters to select or deselect them in any order. The list shows each garment worn for at least one selected event once, with its total, event badges and latest matching wear date ("No date" for starting-sequence-only wears). A wear tagged with two selected events counts once toward the total, but appears in both event badges. Use **Order** to switch between Most worn, Recently worn, Longest ago and **Not yet worn**. Not yet worn lists garments with no wears for any selected event in the chosen period, oldest last-worn (any event) first, showing "Never" if the item has no dated wears. The **Period** selector at the top of Stats applies to every card (event list, event breakdown bars, **Garment Wear Counts**, group balance and category averages): All time, Last 30 days or This year. **Garment Wear Counts** ranks every garment by wears in the period (Most or Least worn) with per-event letter badges, so you can compare items side by side. Date-limited views count dated wear logs only; All time also includes starting event sequences. Versatility remains an all-time summary.
 
 ## Event letters on wear logs
 

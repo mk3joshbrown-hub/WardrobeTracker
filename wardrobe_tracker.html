@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.9.22)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.9.26)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -291,6 +291,12 @@
     .set-sub { font-size: 0.74rem; color: var(--muted); margin: 0 0 8px 0; }
     .ref-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
     .ref-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 7px; font-size: 0.8rem; gap: 6px; }
+    .colour-palette-section, .library-icon-manager { margin-top: 6px; }
+    .colour-palette-section > summary, .library-icon-manager > summary {
+      min-height: 44px; padding: 11px 10px; background: var(--surface-alt);
+      border: 1px solid var(--border); border-radius: 8px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    .colour-palette-section > summary:focus-visible, .library-icon-manager > summary:focus-visible { outline: 2px solid var(--primary); }
     .colour-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 6px; margin-top: 8px; }
     .colour-swatch { aspect-ratio: 1; min-height: 30px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.3); }
     .colour-swatch[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
@@ -390,7 +396,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.22</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.9.26</span></div>
       <div class="header-backup-row">
         <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
           <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
@@ -416,6 +422,7 @@
             <option value="text">Text</option>
             <option value="all">Has all</option>
             <option value="missing">Missing any</option>
+            <option value="missing-all">Missing all</option>
           </select>
           <button class="xs" onclick="clearGarmentFilters()">Reset</button>
         </div>
@@ -471,6 +478,7 @@
             <option value="text">Text</option>
             <option value="all">Has all</option>
             <option value="missing">Missing any</option>
+            <option value="missing-all">Missing all</option>
           </select>
         </div>
         <div id="plannerSearchStatus" class="form-status" role="status"></div>
@@ -494,7 +502,8 @@
       </div>
       <div class="stat-card">
         <h3>Wears by Event</h3>
-        <div id="statsEventPicker" class="chip-grid" role="group" aria-label="Choose event"></div>
+        <p class="ev-stat-note">Toggle event letters to show garments worn for any of the selected events.</p>
+        <div id="statsEventPicker" class="chip-grid" role="group" aria-label="Choose events"></div>
         <div class="ev-stat-tools">
           <label for="statsEventSort">Order</label>
           <select id="statsEventSort" onchange="statsEventSort=this.value;renderEventWearList();">
@@ -550,6 +559,33 @@
         <div id="typeRefList" class="ref-list"></div>
       </div>
 
+      <div class="set-card">
+        <h3>SVG Library</h3>
+        <details class="library-icon-manager">
+          <summary>Manage icons</summary>
+          <form onsubmit="saveLibraryIcon(event)">
+            <div class="f-group">
+              <label for="libraryIconSelect">Library icon</label>
+              <select id="libraryIconSelect" onchange="loadLibraryIconEditor()"></select>
+            </div>
+            <div class="f-group">
+              <label for="libraryIconName">Icon name</label>
+              <input id="libraryIconName" type="text" maxlength="80" required />
+            </div>
+            <div class="f-group">
+              <label for="libraryIconMarkup">SVG markup</label>
+              <textarea id="libraryIconMarkup" rows="5" maxlength="50000" required aria-describedby="libraryIconHelp" placeholder="&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;...&lt;/svg&gt;"></textarea>
+              <p class="set-sub" id="libraryIconHelp">Paste a complete SVG made of shapes and paths. Scripts, styles and linked resources are not supported.</p>
+            </div>
+            <div class="inline-form">
+              <button type="submit" class="primary sm">Save icon</button>
+              <button type="button" class="sm danger" id="deleteLibraryIconBtn" onclick="deleteLibraryIcon()" hidden>Delete icon</button>
+            </div>
+            <div id="libraryIconStatus" class="form-status" role="status"></div>
+          </form>
+        </details>
+      </div>
+
       <!-- Category Groups -->
       <div class="set-card">
         <h3>Category Groups</h3>
@@ -558,7 +594,10 @@
           <input type="color" id="newGroupColor" value="#38BDF8" aria-label="Custom group colour" title="Custom colour" style="padding:2px;" />
           <button class="primary sm" onclick="addCategoryGroup()">Add</button>
         </div>
-        <div class="colour-palette" data-colour-input="newGroupColor" role="group" aria-label="Preset group colours"></div>
+        <details class="colour-palette-section">
+          <summary>Preset Colours</summary>
+          <div class="colour-palette" data-colour-input="newGroupColor" role="group" aria-label="Preset group colours"></div>
+        </details>
         <div id="groupRefList" class="ref-list"></div>
       </div>
 
@@ -583,8 +622,11 @@
           <button type="button" class="primary sm" id="eventSaveBtn" onclick="saveEventCode()">Add</button>
           <button type="button" class="sm" id="eventCancelBtn" onclick="cancelEventEdit()" hidden>Cancel</button>
         </div>
-        <div class="colour-palette" data-colour-input="newEvColor" role="group" aria-label="Preset event colours"></div>
-        <div class="colour-hint" id="eventFormStatus" role="status" aria-live="polite">Pick a preset or tap the colour box for any colour. Tap Edit on an event to change its letter, label or colour.</div>
+        <details class="colour-palette-section">
+          <summary>Preset Colours</summary>
+          <div class="colour-palette" data-colour-input="newEvColor" role="group" aria-label="Preset event colours"></div>
+        </details>
+        <div class="colour-hint" id="eventFormStatus" role="status" aria-live="polite">Open Preset Colours or tap the colour box for any colour. Tap Edit on an event to change its letter, label or colour.</div>
         <div id="eventRefList" class="ref-list"></div>
       </div>
 
@@ -675,11 +717,11 @@
       <div class="f-group" style="flex:2;"><label>Colour Name</label><input type="text" id="gColourInput" required placeholder="e.g., Navy" /></div>
       <div class="f-group" style="flex:1;"><label for="gHexInput">Custom</label><input type="color" id="gHexInput" value="#1e3a8a" title="Custom colour" style="padding:2px;" oninput="updateGarmentModalPreview()" /></div>
     </div>
-    <div class="f-group">
-      <label>Preset Colours</label>
+    <details class="f-group colour-palette-section">
+      <summary>Preset Colours</summary>
       <div class="colour-palette" data-colour-input="gHexInput" data-name-input="gColourInput" role="group" aria-label="Preset garment colours"></div>
       <div class="colour-hint">A preset also fills in Colour Name if it's blank or still a preset name.</div>
-    </div>
+    </details>
     <div class="f-group"><label for="gSeqInput">Starting Event Sequence (e.g., WKGKG or G,W,k,g²)</label><input type="text" id="gSeqInput" placeholder="WKG²" /></div>
     <div style="display:flex; gap:8px;">
       <div class="f-group" style="flex:1;">
@@ -968,6 +1010,65 @@
     ["preview-side-tie-string-brief-back", "Side-Tie String Brief (Back)", `<svg viewBox="0 0 100 90" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg"><path d="M22 28h56"/><path d="M22 28c-6-6-10 2-6 6s6-6 6-6zm0 0l-6 10m6-10l-4 12"/><path d="M78 28c6-6 10 2 6 6s-6-6-6-6zm0 0l6 10m-6-10l4 12"/><path d="M22 28c4 20 12 36 24 40h8c12-4 20-20 24-40"/><path d="M50 28v40" stroke-width="1.4" opacity="0.7"/></svg>`],
   ];
   PREVIEW_ICONS.forEach(([key, label, svg]) => SVG_LIBRARY.push({ key, label, svg }));
+  const BUILT_IN_ICONS = new Map(SVG_LIBRARY.map(icon => [icon.key, icon]));
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const ICON_ELEMENTS = new Set("svg g path rect circle ellipse line polyline polygon".split(" "));
+  const ICON_ATTRIBUTES = new Set(("viewBox preserveAspectRatio width height x y x1 y1 x2 y2 cx cy r rx ry d points transform " +
+    "fill fill-rule fill-opacity stroke stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity stroke-dasharray stroke-dashoffset opacity vector-effect data-cutout").split(" "));
+
+  function validateLibrarySvg(markup) {
+    if (typeof markup !== "string" || markup.length > 50000) throw new Error("SVG markup must be under 50,000 characters.");
+    const xml = new DOMParser().parseFromString(markup, "image/svg+xml");
+    const root = xml.documentElement;
+    if (xml.doctype || root.localName !== "svg" || !root.children.length) {
+      throw new Error("Paste one valid <svg> element containing vector shapes.");
+    }
+    for (const element of [root, ...root.querySelectorAll("*")]) {
+      if (element.prefix || (element.namespaceURI && element.namespaceURI !== SVG_NS) || !ICON_ELEMENTS.has(element.localName)) {
+        throw new Error(`Unsupported SVG element: ${element.nodeName}. Use static vector shapes only.`);
+      }
+      for (const attr of element.attributes) {
+        if (element === root && attr.name === "xmlns" && attr.value === SVG_NS) continue;
+        const validValue = attr.name === "fill" || attr.name === "stroke"
+          ? /^(?:[a-z]+|#[\da-f]{3,8}|(?:rgba?|hsla?)\([\d.,%+\s-]+\))$/i.test(attr.value.trim())
+          : /^[\w#.,%+\s()-]*$/.test(attr.value);
+        if (attr.namespaceURI || !ICON_ATTRIBUTES.has(attr.name) || !validValue) {
+          throw new Error(`Unsupported SVG attribute or value: ${attr.name}. Use plain SVG geometry and colours.`);
+        }
+      }
+      if ([...element.childNodes].some(node => node.nodeType !== Node.ELEMENT_NODE && (node.nodeType !== Node.TEXT_NODE || node.textContent.trim()))) {
+        throw new Error("SVG icons can contain only vector elements and whitespace.");
+      }
+    }
+    return root.outerHTML;
+  }
+
+  function parseLibraryChanges(changes) {
+    if (!Array.isArray(changes)) throw new Error("Invalid SVG library in backup.");
+    const keys = new Set();
+    return changes.map(icon => {
+      if (!icon || typeof icon.key !== "string" || !/^[a-z0-9-]+$/.test(icon.key) || keys.has(icon.key)) {
+        throw new Error("Invalid or duplicate SVG library key in backup.");
+      }
+      keys.add(icon.key);
+      if (icon.deleted === true && BUILT_IN_ICONS.has(icon.key)) return { key: icon.key, deleted: true };
+      if (typeof icon.label !== "string" || !icon.label.trim() || icon.label.length > 80) throw new Error("Invalid SVG icon name in backup.");
+      return { key: icon.key, label: icon.label.trim(), svg: validateLibrarySvg(icon.svg) };
+    });
+  }
+
+  function getLibraryIcon(key) {
+    const change = db.svgLibraryChanges.find(icon => icon.key === key);
+    return change ? (change.deleted ? undefined : change) : BUILT_IN_ICONS.get(key);
+  }
+  function getLibraryIcons() {
+    const icons = new Map(BUILT_IN_ICONS);
+    for (const icon of db.svgLibraryChanges) {
+      if (icon.deleted) icons.delete(icon.key);
+      else icons.set(icon.key, icon);
+    }
+    return [...icons.values()];
+  }
 
   // --- WCAG Luminance-Aware Adaptive Tinting ---
   function hexToRgb(hex) {
@@ -998,7 +1099,7 @@
   }
   function applyAdaptiveSvgTint(svgStr, colourHex, enabled) {
     if (!svgStr || !enabled) return svgStr;
-    const safeHex = colourHex || "#1E3A5F";
+    const safeHex = /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(colourHex) ? colourHex : "#1E3A5F";
     const stroke = getAdaptiveStroke(safeHex);
     return svgStr
       .replace(/fill="([^"]+)"/gi, (m, val) => (val === "none" || val === "#0B0F17" ? m : `fill="${safeHex}"`))
@@ -1009,6 +1110,7 @@
   function createSampleData() {
     return {
       currentVersion: "1.9.0",
+      svgLibraryChanges: [],
       versionLog: [
         { version: "1.9.0", date: TODAY_ISO, comment: "Added Per-Item SVG Override and WCAG Color-Adaptive Tinting." },
         { version: "1.8.0", date: "2026-12-10", comment: "Single-view garment icon display, 60-view Front/Back picker, zero-SVG fallback." },
@@ -1081,6 +1183,7 @@
       plannedDays: [],
       versionLog: [],
       ...data,
+      svgLibraryChanges: parseLibraryChanges(data.svgLibraryChanges === undefined ? [] : data.svgLibraryChanges),
       lastBackupAt: Number.isFinite(timestamp) && timestamp <= Date.now() ? data.lastBackupAt : null
     });
   }
@@ -1157,6 +1260,7 @@
       for (const wear of g.wearHistory) {
         for (const code of wear.events) present.add(code.toUpperCase());
       }
+      if (mode === "missing-all") return !required.some(code => present.has(code));
       const hasAll = required.every(code => present.has(code));
       return mode === "missing" ? !hasAll : hasAll;
     };
@@ -1214,8 +1318,8 @@
     let raw = "";
     if (mode === "none") return `<span style="font-size:0.65rem;color:var(--muted);font-weight:700;">${type.shortName}</span>`;
     if (mode === "custom" && g.customSvg) raw = sanitizeSvg(g.customSvg);
-    else if (mode === "library" && g.svgKey) raw = (SVG_LIBRARY.find(i => i.key === g.svgKey) || {}).svg || "";
-    else if (type.svgKey) raw = (SVG_LIBRARY.find(i => i.key === type.svgKey) || {}).svg || "";
+    else if (mode === "library" && g.svgKey) raw = getLibraryIcon(g.svgKey)?.svg || "";
+    else if (type.svgKey) raw = getLibraryIcon(type.svgKey)?.svg || "";
     if (!raw) return `<span style="font-size:0.65rem;color:var(--muted);font-weight:700;">${type.shortName}</span>`;
     const tint = g.tintMode === "on" ? true : g.tintMode === "off" ? false : !!type.useItemColor;
     return applyAdaptiveSvgTint(raw, g.colourHex, tint);
@@ -1524,7 +1628,7 @@
   }
 
   // --- Tab 3: Stats ---
-  let statsEventCode = null;
+  let statsEventCodes = null;
   let statsEventSort = "most";
   let statsEventPeriod = "all";
   function getStatsPeriodStart() {
@@ -1569,26 +1673,42 @@
   }
   function renderEventWearList() {
     const picker = document.getElementById("statsEventPicker");
-    if (!db.events.some(e => e.code === statsEventCode)) statsEventCode = db.events.length ? db.events[0].code : null;
+    if (!statsEventCodes && db.events.length) statsEventCodes = new Set([db.events[0].code]);
+    const selected = db.events.filter(ev => statsEventCodes?.has(ev.code));
+    if (statsEventCodes) statsEventCodes = new Set(selected.map(ev => ev.code));
     picker.innerHTML = db.events.map(ev => {
-      const on = ev.code === statsEventCode;
+      const on = statsEventCodes?.has(ev.code) ?? false;
       return `<button type="button" class="ev-pick${on ? " on" : ""}" data-ev-code="${escapeHtml(ev.code)}" aria-pressed="${on}" style="--ev:${escapeHtml(ev.color)}"><span class="badge" style="background:${escapeHtml(ev.color)}">${escapeHtml(ev.code)}</span>${escapeHtml(ev.label)}</button>`;
     }).join("");
     document.getElementById("statsEventSort").value = statsEventSort;
     document.getElementById("statsEventPeriod").value = statsEventPeriod;
     const list = document.getElementById("statsEventList"); const summary = document.getElementById("statsEventSummary");
-    if (!statsEventCode) { summary.textContent = "Add events in Settings to see this breakdown."; list.innerHTML = ""; return; }
-    const ev = getEventObj(statsEventCode);
+    if (!selected.length) {
+      summary.textContent = db.events.length ? "Select at least one event to see wear counts." : "Add events in Settings to see this breakdown.";
+      list.innerHTML = "";
+      return;
+    }
+    const eventLabel = selected.map(ev => `[${escapeHtml(ev.code)}] ${escapeHtml(ev.label)}`).join(", ");
+    const countStyle = selected.length === 1 ? ` style="color:${escapeHtml(selected[0].color)}"` : "";
     const periodStart = getStatsPeriodStart();
     const periodLabel = getStatsPeriodLabel();
     const allRows = db.garments.map(g => {
-      const entries = (g.wearHistory || []).filter(w =>
-        (w.events || []).includes(ev.code) &&
-        (!periodStart || (w.date >= periodStart && w.date <= TODAY_ISO))
-      );
-      const dates = entries.map(w => w.date).sort();
-      const count = getStatsEventCount(g, ev.code);
-      return { g, count, last: dates.length ? dates[dates.length - 1] : null };
+      const counts = new Map(selected.map(ev => [ev.code, 0]));
+      let count = 0, last = null;
+      if (!periodStart) {
+        for (const { letter, count: n } of tokenizeEventSequence(g.eventSequence)) {
+          if (counts.has(letter)) { counts.set(letter, counts.get(letter) + n); count += n; }
+        }
+      }
+      for (const wear of g.wearHistory || []) {
+        if (periodStart && !(wear.date >= periodStart && wear.date <= TODAY_ISO)) continue;
+        const codes = [...new Set(wear.events || [])].filter(code => counts.has(code));
+        if (!codes.length) continue;
+        for (const code of codes) counts.set(code, counts.get(code) + 1);
+        count += 1;
+        if (wear.date && (!last || wear.date > last)) last = wear.date;
+      }
+      return { g, count, last, counts };
     });
     const rows = allRows.filter(r => r.count > 0);
     const byName = (a, b) => a.g.name.localeCompare(b.g.name);
@@ -1598,12 +1718,12 @@
         const anyDates = (r.g.wearHistory || []).map(w => w.date).filter(d => d && d <= TODAY_ISO).sort();
         return { g: r.g, lastAny: anyDates.length ? anyDates[anyDates.length - 1] : null };
       }).sort((a, b) => (a.lastAny || "").localeCompare(b.lastAny || "") || byName(a, b));
-      summary.innerHTML = `<strong>[${escapeHtml(ev.code)}] ${escapeHtml(ev.label)}</strong> · ${escapeHtml(periodLabel)} · ${unworn.length} item${unworn.length === 1 ? "" : "s"} ${notLabel}`;
+      summary.innerHTML = `<strong>${eventLabel}</strong> · ${escapeHtml(periodLabel)} · ${unworn.length} item${unworn.length === 1 ? "" : "s"} ${notLabel}`;
       list.innerHTML = unworn.length ? unworn.map((r, i) => `<div class="plan-g-row ev-stat-row">
         <span class="ev-rank">${i + 1}</span>
         ${garmentIdentHtml(r.g)}
-        <span class="ev-stat-num"><strong style="color:${escapeHtml(ev.color)}">×0</strong><span title="Last worn for any event">${r.lastAny ? `Last ${escapeHtml(r.lastAny.slice(5))}` : "Never"}</span></span>
-      </div>`).join("") : `<div class="plan-empty">Every garment has been worn for this event.</div>`;
+        <span class="ev-stat-num"><strong${countStyle}>×0</strong><span title="Last worn for any event">${r.lastAny ? `Last ${escapeHtml(r.lastAny.slice(5))}` : "Never"}</span></span>
+      </div>`).join("") : `<div class="plan-empty">Every garment has been worn for at least one selected event.</div>`;
       return;
     }
     const byDate = (a, b) => (a.last || "").localeCompare(b.last || "");
@@ -1615,16 +1735,24 @@
     rows.sort(sorters[statsEventSort] || sorters.most);
     const total = rows.reduce((s, r) => s + r.count, 0);
     const notCount = db.garments.length - rows.length;
-    summary.innerHTML = `<strong>[${escapeHtml(ev.code)}] ${escapeHtml(ev.label)}</strong> · ${escapeHtml(periodLabel)} · ${total} wear${total === 1 ? "" : "s"} across ${rows.length} item${rows.length === 1 ? "" : "s"}${notCount ? ` · ${notCount} ${notLabel}` : ""}`;
+    summary.innerHTML = `<strong>${eventLabel}</strong> · ${escapeHtml(periodLabel)} · ${total} wear${total === 1 ? "" : "s"} across ${rows.length} item${rows.length === 1 ? "" : "s"}${notCount ? ` · ${notCount} ${notLabel}` : ""}`;
     list.innerHTML = rows.length ? rows.map((r, i) => `<div class="plan-g-row ev-stat-row">
         <span class="ev-rank">${i + 1}</span>
         ${garmentIdentHtml(r.g)}
-        <span class="ev-stat-num"><strong style="color:${escapeHtml(ev.color)}">×${r.count}</strong><span>${r.last ? escapeHtml(r.last.slice(5)) : "No date"}</span></span>
-      </div>`).join("") : `<div class="plan-empty">Nothing worn for this event yet.</div>`;
+        <span class="ev-stat-num"><strong${countStyle}>×${r.count}</strong>
+          ${selected.length > 1 ? `<span class="ev-stat-tags">${selected.filter(ev => r.counts.get(ev.code) > 0).map(ev => {
+            const n = r.counts.get(ev.code);
+            return `<span class="badge" style="background:${escapeHtml(ev.color)}" title="${escapeHtml(ev.label)}" aria-label="${escapeHtml(ev.label)}: ${n}">${escapeHtml(ev.code)}:${n}</span>`;
+          }).join("")}</span>` : ""}
+          <span>${r.last ? escapeHtml(r.last.slice(5)) : "No date"}</span></span>
+      </div>`).join("") : `<div class="plan-empty">Nothing worn for the selected events yet.</div>`;
   }
   document.getElementById("statsEventPicker").addEventListener("click", e => {
     const btn = e.target.closest("[data-ev-code]"); if (!btn) return;
-    statsEventCode = btn.dataset.evCode; renderEventWearList();
+    const code = btn.dataset.evCode;
+    if (!statsEventCodes.delete(code)) statsEventCodes.add(code);
+    renderEventWearList();
+    [...e.currentTarget.children].find(button => button.dataset.evCode === code)?.focus({ preventScroll: true });
   });
   function renderStats() {
     renderEventWearList();
@@ -1666,10 +1794,81 @@
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
   }
+  function showLibraryIconStatus(message, isError = false) {
+    const status = document.getElementById("libraryIconStatus");
+    status.style.color = isError ? "var(--danger)" : "";
+    status.textContent = message;
+  }
+  function loadLibraryIconEditor() {
+    const icon = getLibraryIcon(document.getElementById("libraryIconSelect").value);
+    document.getElementById("libraryIconName").value = icon?.label || "";
+    document.getElementById("libraryIconMarkup").value = icon?.svg || "";
+    document.getElementById("deleteLibraryIconBtn").hidden = !icon;
+    showLibraryIconStatus("");
+  }
+  function renderLibraryIconEditor() {
+    const select = document.getElementById("libraryIconSelect");
+    const key = select.value;
+    const icons = getLibraryIcons().sort((a, b) => a.label.localeCompare(b.label));
+    select.replaceChildren(new Option("New icon", ""), ...icons.map(icon => new Option(icon.label, icon.key)));
+    if (getLibraryIcon(key)) select.value = key;
+    loadLibraryIconEditor();
+  }
+  function saveLibraryIcon(event) {
+    event.preventDefault();
+    const key = document.getElementById("libraryIconSelect").value || makeId("icon");
+    const label = document.getElementById("libraryIconName").value.trim();
+    if (!label || label.length > 80) return showLibraryIconStatus("Enter a name of 1 to 80 characters.", true);
+    let svg;
+    try {
+      svg = validateLibrarySvg(document.getElementById("libraryIconMarkup").value);
+    } catch (error) {
+      return showLibraryIconStatus(error.message, true);
+    }
+    const updated = {
+      ...db, svgLibraryChanges: [...db.svgLibraryChanges.filter(icon => icon.key !== key), { key, label, svg }]
+    };
+    if (!commitLibraryChange(updated)) return;
+    document.getElementById("libraryIconSelect").value = key;
+    loadLibraryIconEditor();
+    showLibraryIconStatus(`Saved ${label}.`);
+  }
+  function deleteLibraryIcon() {
+    const icon = getLibraryIcon(document.getElementById("libraryIconSelect").value);
+    if (!icon) return showLibraryIconStatus("Select an icon to delete.", true);
+    const { key, label } = icon;
+    const assigned = db.garmentTypes.some(type => type.svgKey === key) ||
+      db.garments.some(garment => garment.svgMode === "library" && garment.svgKey === key);
+    const warning = assigned ? " Assigned garments will use their type icon; types using this icon will show initials instead." : "";
+    if (!confirm(`Delete "${label}" from the SVG Library?${warning}`)) return;
+    const changes = db.svgLibraryChanges.filter(entry => entry.key !== key);
+    if (BUILT_IN_ICONS.has(key)) changes.push({ key, deleted: true });
+    const updated = {
+      ...db, svgLibraryChanges: changes,
+      garmentTypes: db.garmentTypes.map(type => type.svgKey === key ? { ...type, svgKey: "" } : type),
+      garments: db.garments.map(garment => garment.svgKey === key
+        ? { ...garment, svgKey: "", svgMode: garment.svgMode === "library" ? "type" : garment.svgMode }
+        : garment)
+    };
+    if (commitLibraryChange(updated)) showLibraryIconStatus(`Deleted ${label}.`);
+  }
+  function commitLibraryChange(updated) {
+    try {
+      persist(updated);
+    } catch (error) {
+      console.error("Could not save SVG library:", error);
+      showLibraryIconStatus("Could not save the SVG library. Your icons were not changed.", true);
+      return false;
+    }
+    db = updated;
+    renderSettings();
+    return true;
+  }
   function renderSettings() {
+    renderLibraryIconEditor();
     document.getElementById("settingsVerBadge").textContent = "v" + db.currentVersion;
     document.getElementById("typeRefList").innerHTML = db.garmentTypes.map(t => {
-      const lib = SVG_LIBRARY.find(i => i.key === t.svgKey);
+      const lib = getLibraryIcon(t.svgKey);
       const ico = lib ? lib.svg : `<span style="font-size:0.62rem;color:var(--muted);">${t.shortName}</span>`;
       return `<div class="ref-row">
         <span style="display:flex;align-items:center;gap:8px;"><span class="g-icon">${ico}</span><span><strong>${t.name}</strong> <span class="type-pill">${t.shortName}</span> ${t.useItemColor ? `<span class="next-pill">Tint</span>` : ""}</span></span>
@@ -1705,11 +1904,11 @@
   function renderTypeIconPicker() {
     document.getElementById("tIconPicker").innerHTML =
       `<div class="svg-tile ${selectedTypeSvgKey === '' ? 'active' : ''}" onclick="selectedTypeSvgKey='';renderTypeIconPicker();renderTypeSwatchPreview();"><span style="padding:8px 0;">None</span><span>No SVG</span></div>` +
-      SVG_LIBRARY.map(i => `<div class="svg-tile ${selectedTypeSvgKey === i.key ? 'active' : ''}" onclick="selectedTypeSvgKey='${i.key}';renderTypeIconPicker();renderTypeSwatchPreview();">${i.svg}<span>${escapeHtml(i.label)}</span></div>`).join("");
+      getLibraryIcons().map(i => `<div class="svg-tile ${selectedTypeSvgKey === i.key ? 'active' : ''}" onclick="selectedTypeSvgKey='${i.key}';renderTypeIconPicker();renderTypeSwatchPreview();">${i.svg}<span>${escapeHtml(i.label)}</span></div>`).join("");
   }
   function renderTypeSwatchPreview() {
     const tint = document.getElementById("tUseColorCb").checked;
-    const raw = (SVG_LIBRARY.find(i => i.key === selectedTypeSvgKey) || {}).svg || "";
+    const raw = getLibraryIcon(selectedTypeSvgKey)?.svg || "";
     if (!raw) { document.getElementById("tSwatchPreview").innerHTML = `<span style="font-size:0.74rem;color:var(--muted);">No SVG selected</span>`; return; }
     const samples = [["Default", null], ["Navy", "#1E3A8A"], ["Peacock", "#0D9488"], ["Black", "#0F172A"], ["White", "#F8FAFC"]];
     document.getElementById("tSwatchPreview").innerHTML = samples.map(([lbl, hex]) => `<div class="swatch-item">${hex && tint ? applyAdaptiveSvgTint(raw, hex, true) : raw}<span>${lbl}</span></div>`).join("");
@@ -1761,7 +1960,11 @@
     const m = document.getElementById("gSvgMode").value;
     document.getElementById("gLibWrap").style.display = m === "library" ? "block" : "none";
     document.getElementById("gCustomWrap").style.display = m === "custom" ? "block" : "none";
-    if (m === "library") document.getElementById("gLibPicker").innerHTML = SVG_LIBRARY.map(i => `<div class="svg-tile ${selectedGarmentLibKey === i.key ? 'active' : ''}" onclick="selectedGarmentLibKey='${i.key}';onGarmentSvgModeChange();">${i.svg}<span>${escapeHtml(i.label)}</span></div>`).join("");
+    if (m === "library") {
+      const icons = getLibraryIcons();
+      if (!getLibraryIcon(selectedGarmentLibKey)) selectedGarmentLibKey = icons[0]?.key || "";
+      document.getElementById("gLibPicker").innerHTML = icons.map(i => `<div class="svg-tile ${selectedGarmentLibKey === i.key ? 'active' : ''}" onclick="selectedGarmentLibKey='${i.key}';onGarmentSvgModeChange();">${i.svg}<span>${escapeHtml(i.label)}</span></div>`).join("") || "<span>No SVG library icons. Add one in Settings.</span>";
+    }
     updateGarmentModalPreview();
   }
   function updateGarmentModalPreview() {
@@ -1996,6 +2199,7 @@
     document.getElementById("eventCancelBtn").hidden = true;
   }
   function renameEventReferences(oldCode, newCode) {
+    if (statsEventCodes?.delete(oldCode)) statsEventCodes.add(newCode);
     const swap = list => (list || []).map(c => c === oldCode ? newCode : c);
     db.garments.forEach(g => {
       if (g.eventSequence) g.eventSequence = g.eventSequence.replace(/[A-Za-z]/g, ch => ch === oldCode ? newCode : ch);
