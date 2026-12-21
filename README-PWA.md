@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.10.0)
+# Wardrobe Tracker PWA (v1.10.1)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -24,7 +24,7 @@ Open **Settings > SVG Library > Manage icons** to browse the 348 built-in previe
 
 Renames and edits keep existing assignments. Deleting an assigned icon resets individual garments to their type's icon and makes any type using the deleted icon show its initials. Library changes are included in exported wardrobe backups; older backups without library changes use the built-in icons.
 
-Pick a library icon as a garment type's default or choose **Library** when editing an individual garment to override it. Both choices use the same icon sizing and tint settings across the app.
+Pick a library icon as a garment type's default or choose **Library** when editing an individual garment to override it. With tint enabled, every stroke in a line-only icon (including the Logo icons) uses the garment colour. Filled icons keep contrasting borders so their details stay visible. Choose **Original SVG** to keep an icon's original colours.
 
 ## Event letters
 

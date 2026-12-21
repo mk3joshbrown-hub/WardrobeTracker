@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.10.0)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.10.1)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -413,7 +413,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.10.0</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.10.1</span></div>
       <div class="header-backup-row">
         <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
           <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
@@ -756,7 +756,7 @@
     </div>
     <div class="f-group" style="display:flex; align-items:center; gap:10px; background:var(--bg); border:1px solid var(--border); padding:8px; border-radius:8px;">
       <div id="gLivePreview" class="g-icon" style="width:42px; height:38px;"></div>
-      <span style="font-size:0.74rem; color:var(--muted);">Live icon preview with active tint &amp; WCAG contrast stroke.</span>
+      <span style="font-size:0.74rem; color:var(--muted);">Live icon preview with garment tint and contrasting borders on filled icons.</span>
     </div>
     <div class="f-group"><label>Description</label><textarea id="gDescInput" rows="2" placeholder="Optional notes..."></textarea></div>
     <div style="display:flex; justify-content:space-between; margin-top:12px;">
@@ -1294,11 +1294,34 @@
   }
   function applyAdaptiveSvgTint(svgStr, colourHex, enabled) {
     if (!svgStr || !enabled) return svgStr;
+    const xml = new DOMParser().parseFromString(svgStr, "image/svg+xml");
+    const svg = xml.documentElement;
+    if (xml.doctype || svg.localName !== "svg") {
+      console.warn("Could not tint invalid SVG markup.");
+      return svgStr;
+    }
     const safeHex = /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(colourHex) ? colourHex : "#1E3A5F";
-    const stroke = getAdaptiveStroke(safeHex);
-    return svgStr
-      .replace(/fill="([^"]+)"/gi, (m, val) => (val === "none" || val === "#0B0F17" ? m : `fill="${safeHex}"`))
-      .replace(/stroke="([^"]+)"/gi, (m, val) => (val === "none" ? m : `stroke="${stroke}"`));
+    const unpainted = new Set(["none", "transparent"]);
+    const inherited = new Set(["inherit", "unset"]);
+    const cutoutFill = "#0b0f17";
+    const paint = (element, attribute) => element.getAttribute(attribute)?.trim().toLowerCase();
+    const hasFilledShapes = [...svg.querySelectorAll("path, rect, circle, ellipse, polyline, polygon")].some(shape => {
+      for (let element = shape; element; element = element.parentElement) {
+        const fill = paint(element, "fill");
+        if (fill && !inherited.has(fill)) return !unpainted.has(fill) && fill !== cutoutFill;
+      }
+      return true; // SVG defaults to a visible black fill.
+    });
+    const stroke = hasFilledShapes ? getAdaptiveStroke(safeHex) : safeHex;
+    for (const element of [svg, ...svg.querySelectorAll("[fill], [stroke]")]) {
+      const fill = paint(element, "fill");
+      const outline = paint(element, "stroke");
+      if ((!fill && element === svg) || (fill && !unpainted.has(fill) && !inherited.has(fill) && fill !== cutoutFill)) {
+        element.setAttribute("fill", safeHex);
+      }
+      if (outline && !unpainted.has(outline) && !inherited.has(outline)) element.setAttribute("stroke", stroke);
+    }
+    return svg.outerHTML;
   }
 
   // --- Sample Data (v1.9.0) ---
