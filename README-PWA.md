@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.9.28)
+# Wardrobe Tracker PWA (v1.10.0)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -20,7 +20,7 @@ Open **Preset Colours** to see the 40 named swatches for garments, event letters
 
 ## SVG Library
 
-Open **Settings > SVG Library > Manage icons** to browse the gallery, which starts with 178 labelled previews. Scroll the gallery to see every icon, or search by name. Choose **+ Add icon**, give it a name, and paste a complete `<svg>...</svg>` made of static shapes and paths. Tap any preview to edit its markup, rename it in the **Icon name** field, or delete it.
+Open **Settings > SVG Library > Manage icons** to browse the 348 built-in previews, shown two per row. Scroll the gallery to see every icon, or search by name. Different drawings with the same name are marked **(Alternate)**. Choose **+ Add icon**, give it a name, and paste a complete `<svg>...</svg>` made of static shapes and paths. Tap any preview to edit its markup, rename it in the **Icon name** field, or delete it.
 
 Renames and edits keep existing assignments. Deleting an assigned icon resets individual garments to their type's icon and makes any type using the deleted icon show its initials. Library changes are included in exported wardrobe backups; older backups without library changes use the built-in icons.
 
