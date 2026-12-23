@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.11.4)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.11.7)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -263,6 +263,7 @@
     .ev-stat-tools { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; }
     .ev-stat-tools label { font-size: 0.76rem; font-weight: 700; color: var(--muted); }
     .ev-stat-tools select { flex: 1; }
+    .ev-stat-tools input[type="number"] { flex: 1; min-width: 0; max-width: 7rem; }
     .ev-stat-period { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
     .ev-stat-period label { font-size: 0.76rem; font-weight: 700; color: var(--muted); }
     .ev-stat-period select { flex: 1; }
@@ -291,6 +292,8 @@
     .stat-card[open] > summary { margin-bottom: 0; }
     .stat-card > summary h3 { display: inline; margin: 0; }
     .bar-row { margin-bottom: 7px; }
+    .stats-event-items { margin-bottom: 12px; }
+    .stats-event-items > summary { cursor: pointer; padding: 8px 0; font-size: 0.8rem; }
     .bar-lbl { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 3px; color: var(--text); }
     .bar-track { height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
     .bar-fill { height: 100%; border-radius: 999px; }
@@ -432,7 +435,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.11.4</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.11.7</span></div>
       <div class="header-backup-row">
         <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
           <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
@@ -568,9 +571,20 @@
       </details>
       <details class="stat-card">
         <summary><h3>Event Type Breakdown</h3></summary>
-        <p class="ev-stat-note">Bars show each event's share of wears. Garment percentages show how much of your wardrobe has that event in the selected period, counting each garment once per event.</p>
+        <p class="ev-stat-note">Bars show each event's share of wears in the selected period.</p>
         <div id="statsEventBars"></div>
         <div id="statsVersatilitySummary" style="margin-top:10px; font-size:0.76rem; color:var(--muted);"></div>
+      </details>
+      <details class="stat-card">
+        <summary><h3>Garments by Event</h3></summary>
+        <p class="ev-stat-note" id="statsEventMinimumHelp">Bars show the share of your whole wardrobe that meets the minimum for each event in the selected period. Instances can occur in any order. Expand an event's garment list to see which items meet or fall below the minimum.</p>
+        <div class="ev-stat-tools">
+          <label for="statsEventMinimum">Minimum instances per event</label>
+          <input type="number" id="statsEventMinimum" min="1" step="1" value="1" required
+            aria-describedby="statsEventMinimumHelp statsEventMinimumStatus" oninput="renderStatsEventBreakdowns()" />
+        </div>
+        <div id="statsEventMinimumStatus" class="form-status" role="status"></div>
+        <div id="statsGarmentsByEventBars"></div>
       </details>
       <details class="stat-card">
         <summary><h3>Garment Wear Counts</h3></summary>
@@ -901,6 +915,14 @@
         <button type="submit" class="sm primary">Save Plan</button>
       </div>
     </div>
+  </form>
+</dialog>
+
+<dialog id="statsGarmentPlanModal" aria-labelledby="statsGarmentPlanTitle">
+  <div class="sheet-head"><h3 id="statsGarmentPlanTitle">Plan garment</h3><button type="button" class="xs ghost" aria-label="Close plan date picker" onclick="this.closest('dialog').close()">✕</button></div>
+  <form onsubmit="chooseStatsGarmentPlanDate(event)">
+    <div class="f-group"><label for="statsGarmentPlanDate">Plan date</label><input id="statsGarmentPlanDate" type="date" required /></div>
+    <button type="submit" class="sm primary">Open Plan Day</button>
   </form>
 </dialog>
 
@@ -2208,6 +2230,113 @@
     renderEventWearList();
     [...e.currentTarget.children].find(button => button.dataset.evCode === code)?.focus({ preventScroll: true });
   });
+  function renderStatsEventBar(ev, label, percent) {
+    return `<div class="bar-row">
+      <div class="bar-lbl"><span><strong>[${escapeHtml(ev.code)}]</strong> ${escapeHtml(ev.label)}</span><span>${label} (${percent}%)</span></div>
+      <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:${percent}%;background:${escapeHtml(ev.color)}"></div></div>
+    </div>`;
+  }
+  function renderStatsEventGarments(section) {
+    const code = section.dataset.statsEvent;
+    const minimum = document.getElementById("statsEventMinimum").valueAsNumber;
+    const meetsMinimum = section.querySelector("select").value === "meets";
+    const rows = db.garments.map(g => ({ g, count: getStatsEventCount(g, code) }))
+      .filter(({ count }) => (count >= minimum) === meetsMinimum)
+      .sort((a, b) => a.g.name.localeCompare(b.g.name));
+    section.querySelector(".ev-stat-list").innerHTML = rows.length ? rows.map(({ g, count }) =>
+      `<div class="plan-g-row ev-stat-row" data-stats-garment="${escapeHtml(g.id)}">
+        ${garmentIdentHtml(g)}
+        <span class="badge" aria-label="${count} instances of event ${escapeHtml(code)}">${escapeHtml(code)}:${count}</span>
+        <div class="planner-item-actions">
+          ${plannerGarmentButton(g)}
+          <button type="button" class="xs" data-stats-plan="${escapeHtml(g.id)}" aria-label="Plan ${escapeHtml(g.name)}">Plan</button>
+        </div>
+      </div>`
+    ).join("") : `<div class="plan-empty">${meetsMinimum ? "No garments meet the minimum." : "No garments fall below the minimum."}</div>`;
+  }
+  const statsGarmentsByEvent = document.getElementById("statsGarmentsByEventBars");
+  statsGarmentsByEvent.addEventListener("toggle", ({ target }) => {
+    if (target.open && !target.querySelector(".ev-stat-list").hasChildNodes()) renderStatsEventGarments(target);
+  }, true);
+  statsGarmentsByEvent.addEventListener("change", ({ target }) => {
+    const section = target.closest("[data-stats-event]");
+    if (section) renderStatsEventGarments(section);
+  });
+  statsGarmentsByEvent.addEventListener("click", event => {
+    const button = event.target.closest("[data-stats-plan]");
+    if (!button) return;
+    const garment = db.garments.find(g => g.id === button.dataset.statsPlan);
+    if (!garment) { console.warn("Stats garment not found:", button.dataset.statsPlan); return; }
+    const dialog = document.getElementById("statsGarmentPlanModal");
+    const date = document.getElementById("statsGarmentPlanDate");
+    dialog.dataset.garmentId = garment.id;
+    date.min = TODAY_ISO;
+    date.value = TODAY_ISO;
+    document.getElementById("statsGarmentPlanTitle").textContent = `Plan ${garment.name}`;
+    dialog.showModal();
+  });
+  function chooseStatsGarmentPlanDate(event) {
+    event.preventDefault();
+    const dialog = document.getElementById("statsGarmentPlanModal");
+    const iso = document.getElementById("statsGarmentPlanDate").value;
+    const id = dialog.dataset.garmentId;
+    const plan = db.plannedDays.find(p => p.date === iso);
+    if (!(plan?.plannedGarmentIds || []).includes(id)) {
+      const conflict = getPlanConflictMessage(iso, id);
+      if (conflict && !window.confirm(`${conflict}\n\nPlan it for this date anyway?`)) return;
+    }
+    dialog.close();
+    selectedCalendarDate = iso;
+    plannerWeekOffset = Math.floor((Date.parse(iso) - Date.parse(toISO(THIS_MON))) / (7 * 86400000));
+    collapsedWeeks[1] = false;
+    plannerOpened = true;
+    switchTab("planner");
+    openPlanModal(iso, id);
+  }
+  function renderStatsEventBreakdowns() {
+    const input = document.getElementById("statsEventMinimum");
+    const minimum = input.valueAsNumber;
+    const validMinimum = Number.isSafeInteger(minimum) && minimum >= 1;
+    input.setAttribute("aria-invalid", String(!validMinimum));
+    document.getElementById("statsEventMinimumStatus").textContent =
+      validMinimum ? "" : "Enter a whole number of 1 or more.";
+    const counts = db.events.map(ev => {
+      let total = 0, garments = 0;
+      for (const g of db.garments) {
+        const wears = getStatsEventCount(g, ev.code);
+        total += wears;
+        if (wears >= minimum) garments++;
+      }
+      return { ev, total, garments };
+    });
+    const grand = counts.reduce((s, x) => s + x.total, 0) || 1;
+    const garmentTotal = db.garments.length;
+    document.getElementById("statsEventBars").innerHTML = counts.map(({ ev, total }) =>
+      renderStatsEventBar(ev, `${total} ${total === 1 ? "wear" : "wears"}`, Math.round((total / grand) * 100))
+    ).join("");
+    statsGarmentsByEvent.hidden = !validMinimum;
+    if (!validMinimum) return;
+    const previous = new Map([...statsGarmentsByEvent.querySelectorAll("details")].map(section =>
+      [section.dataset.statsEvent, { open: section.open, filter: section.querySelector("select").value }]
+    ));
+    statsGarmentsByEvent.innerHTML = counts.map(({ ev, garments }) => {
+      const garmentPct = garmentTotal ? Math.round((garments / garmentTotal) * 100) : 0;
+      const code = escapeHtml(ev.code);
+      const state = previous.get(ev.code);
+      return `${renderStatsEventBar(ev, `${garments}/${garmentTotal} garments`, garmentPct)}
+        <details class="stats-event-items" data-stats-event="${code}"${state?.open ? " open" : ""}>
+          <summary>View ${code} garments</summary>
+          <div class="ev-stat-tools"><label>Show
+            <select aria-label="Show garments for event ${code}">
+              <option value="meets">Meets minimum</option>
+              <option value="below"${state?.filter === "below" ? " selected" : ""}>Below minimum</option>
+            </select>
+          </label></div>
+          <div class="ev-stat-list"></div>
+        </details>`;
+    }).join("");
+    statsGarmentsByEvent.querySelectorAll("details[open]").forEach(renderStatsEventGarments);
+  }
   function renderStats() {
     renderEventWearList();
     renderGarmentWearCounts();
@@ -2215,26 +2344,7 @@
     const loggedWearRows = db.garments.map(g => ({ g, days: getStatsLoggedWearDays(g, periodStart) }));
     renderLoggedWearCoverage(loggedWearRows);
     renderWearFrequency(loggedWearRows);
-    const counts = db.events.map(ev => {
-      let total = 0, garments = 0;
-      for (const g of db.garments) {
-        const wears = getStatsEventCount(g, ev.code);
-        total += wears;
-        if (wears > 0) garments++;
-      }
-      return { ev, total, garments };
-    });
-    const grand = counts.reduce((s, x) => s + x.total, 0) || 1;
-    const garmentTotal = db.garments.length;
-    document.getElementById("statsEventBars").innerHTML = counts.map(({ ev, total, garments }) => {
-      const pct = Math.round((total / grand) * 100);
-      const garmentPct = garmentTotal ? Math.round((garments / garmentTotal) * 100) : 0;
-      return `<div class="bar-row">
-        <div class="bar-lbl"><span><strong>[${escapeHtml(ev.code)}]</strong> ${escapeHtml(ev.label)}</span><span>${total} ${total === 1 ? "wear" : "wears"} (${pct}%)</span></div>
-        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${escapeHtml(ev.color)}"></div></div>
-        <div class="ev-stat-note">${garments}/${garmentTotal} garments (${garmentPct}%)</div>
-      </div>`;
-    }).join("");
+    renderStatsEventBreakdowns();
     let spec = 0, cross = 0, none = 0;
     db.garments.forEach(g => {
       const u = new Set([...expandEventSequence(g.eventSequence), ...(g.wearHistory || []).flatMap(w => w.events)]).size;
@@ -2612,13 +2722,14 @@
     const g = db.garments.find(x => x.id === gid); if (!g) return;
     freezeGarmentOrder(); g.wearHistory.splice(idx, 1); persist(); openHistoryModal(gid); renderGarments();
   }
-  function openPlanModal(iso) {
+  function openPlanModal(iso, garmentId = null) {
     document.getElementById("planDateInput").value = iso;
     const planDate = new Date(`${iso}T00:00:00`);
     document.getElementById("planModalTitle").textContent = `Plan ${planDate.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}`;
     const p = db.plannedDays.find(x => x.date === iso);
     document.getElementById("planNoteInput").value = p ? p.note : "";
     tempPlanGarmentIds = p ? [...(p.plannedGarmentIds || [])] : [];
+    if (garmentId && !tempPlanGarmentIds.includes(garmentId)) tempPlanGarmentIds.push(garmentId);
     document.getElementById("planEventChips").innerHTML = db.events.map(e => `<label class="ev-chip"><input type="checkbox" name="planEvCb" value="${e.code}" ${p && p.events.includes(e.code) ? 'checked' : ''} /><span class="badge" style="background:${e.color}">${e.code}</span>${e.label}</label>`).join("");
     document.getElementById("planGarmentSearch").value = "";
     // Open the sections that already hold planned items; open everything when nothing is planned yet.
