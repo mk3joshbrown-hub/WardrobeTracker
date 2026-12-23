@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.10.3)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.11.1)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -420,7 +420,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.10.3</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.11.1</span></div>
       <div class="header-backup-row">
         <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
           <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
@@ -456,6 +456,12 @@
         <div class="filter-row">
           <select id="categoryFilter" onchange="renderGarments()"><option value="ALL">All Categories</option></select>
           <select id="eventSortFilter" onchange="onEventSortChange()"><option value="NONE">Sort: Longest Unworn</option></select>
+        </div>
+        <div class="filter-row">
+          <select id="wearLogFilter" aria-label="Wear log filter" onchange="renderGarments()">
+            <option value="all">Wear log: All garments</option>
+            <option value="none">Wear log: No logged wears</option>
+          </select>
         </div>
       </div>
 
@@ -1446,7 +1452,7 @@
   let frozenGarmentOrder = null;
   let frozenFilterKey = null;
   function currentGarmentFilterKey() {
-    return [activeGroupFilter, document.getElementById("categoryFilter").value, document.getElementById("searchInput").value.trim().toLowerCase(), document.getElementById("garmentSearchMode").value, activeEventSort].join("|");
+    return [activeGroupFilter, document.getElementById("categoryFilter").value, document.getElementById("searchInput").value.trim().toLowerCase(), document.getElementById("garmentSearchMode").value, document.getElementById("wearLogFilter").value, activeEventSort].join("|");
   }
   function freezeGarmentOrder() {
     if (frozenGarmentOrder || !lastGarmentOrder.length) return;
@@ -1480,6 +1486,12 @@
   }
   function getWearEventSequence(g) {
     return (g.eventSequence || "") + g.wearHistory.flatMap(w => w.events).join("");
+  }
+  function getTextSequencePattern(query) {
+    if (!/^(?:[a-z](?:\^?[0-9⁰¹²³⁴⁵⁶⁷⁸⁹]+)?[\s,]*)+$/i.test(query)) return null;
+    const tokens = tokenizeEventSequence(query).filter(t => t.count > 0);
+    if (!tokens.length || tokens.some(t => !Number.isSafeInteger(t.count))) return null;
+    return new RegExp(tokens.map(t => t.count === 1 ? t.letter : `${t.letter}{${t.count}}`).join(""), "i");
   }
   function getEventSearchMatcher(input, mode, status) {
     const isEventSearch = mode !== "text";
@@ -1603,6 +1615,7 @@
     if (!card) {
       resetGarmentSearch();
       document.getElementById("categoryFilter").value = "ALL";
+      document.getElementById("wearLogFilter").value = "all";
       activeGroupFilter = "ALL";
       renderGarments();
       card = document.querySelector(selector);
@@ -1637,15 +1650,19 @@
     const search = document.getElementById("searchInput");
     const eventMatches = getEventSearchMatcher(search, document.getElementById("garmentSearchMode").value, document.getElementById("garmentSearchStatus"));
     const q = search.value.toLowerCase();
+    const sequencePattern = eventMatches ? null : getTextSequencePattern(q.trim());
     const catF = catSel.value;
+    const onlyWithoutLoggedWears = document.getElementById("wearLogFilter").value === "none";
     const targetEvs = activeEventSort === "NONE" ? [] : [activeEventSort];
     const filtered = db.garments.filter(g => {
       const cat = getCategoryObj(g.categoryId);
       if (activeGroupFilter !== "ALL" && cat.groupId !== activeGroupFilter) return false;
       if (catF !== "ALL" && g.categoryId !== catF) return false;
+      if (onlyWithoutLoggedWears && g.wearHistory.length > 0) return false;
       if (eventMatches) return eventMatches(g);
       if (!q) return true;
-      return g.name.toLowerCase().includes(q) || g.colour.toLowerCase().includes(q) || getWearEventSequence(g).toLowerCase().includes(q);
+      return g.name.toLowerCase().includes(q) || g.colour.toLowerCase().includes(q) ||
+        (sequencePattern !== null && sequencePattern.test(expandEventSequence(getWearEventSequence(g)).join("")));
     });
     const naturalOrder = sortGarmentsByRotation(filtered, targetEvs);
     if (frozenGarmentOrder && frozenFilterKey !== currentGarmentFilterKey()) { frozenGarmentOrder = null; frozenFilterKey = null; }
@@ -1715,7 +1732,13 @@
     document.getElementById("searchInput").value = "";
     document.getElementById("garmentSearchMode").value = "text";
   }
-  function clearGarmentFilters() { resetGarmentSearch(); activeGroupFilter = "ALL"; activeEventSort = "NONE"; renderGarments(); }
+  function clearGarmentFilters() {
+    resetGarmentSearch();
+    document.getElementById("wearLogFilter").value = "all";
+    activeGroupFilter = "ALL";
+    activeEventSort = "NONE";
+    renderGarments();
+  }
   function onEventSortChange() { activeEventSort = document.getElementById("eventSortFilter").value; renderGarments(); }
   function setViewMode(m) { viewMode = m; document.getElementById("viewGroupedBtn").classList.toggle("active", m === "grouped"); document.getElementById("viewFlatBtn").classList.toggle("active", m === "flat"); renderGarments(); }
   function toggleAllCategories(c) { db.categories.forEach(cat => collapsedCategories[cat.id] = c); renderGarments(); }

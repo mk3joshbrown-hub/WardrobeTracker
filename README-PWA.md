@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.10.3)
+# Wardrobe Tracker PWA (v1.11.1)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -32,6 +32,8 @@ Tap **Edit** beside an event letter to load it into the form, change its letter,
 
 On **Garments** and in the selected-day **Planner** rotation list, choose **Has all** and enter `KWF` or `K, W, F` to find items with all three letters in any order. You can also tap event-letter chips to build the search. Choose **Missing any** to find items missing at least one of those letters, or **Missing all** to find items with none of them. These modes check the starting sequence and logged wears, not planned events. Choose **Text** to return to regular search.
 
+On **Garments**, **Text** search matches event sequences in order. `K^2`, `K²`, and `KK` all find two consecutive Ks in the starting sequence and logged wears.
+
 ## Stable list while editing
 
 Logging a wear, editing, or deleting an item no longer re-sorts the Garments list under your finger, so the next **Edit** tap opens the item you expect. A "List order kept" bar shows **Re-sort now** when the sort order is out of date; changing a filter, the search, the sort, or switching tabs also re-sorts. New items appear at the top until you re-sort. The edit sheet title shows the item's name. Items with duplicate IDs (possible with older bulk imports) are repaired automatically when the app loads or a backup is restored.
@@ -61,5 +63,7 @@ The Stats tab opens with **Wears by Event**. Tap event letters to select or dese
 ## Event letters on wear logs
 
 Every wear can record its event letter, so the W/K/G/D counts on garment cards (and Stats) go up when you log it. Tapping **Log** on a planned item opens the Log Garment Wear sheet with the garment, date and that day's event letters already ticked; pick or change the letter, then save. A wear can still be saved without a letter (for example a quick **+Wear**); it is logged by date only and doesn't add to the letter counts. In a garment's **Log** history, each entry shows its letters as buttons: tap a letter to add or remove it. Entries with no event are highlighted with "No event" so you can add one later, and the per-event totals are shown at the top.
+
+On **Garments**, choose **Wear log: No logged wears** to show only items with an empty wear history. Starting event letters and planned events do not count as logged wears. Logging a wear, even without an event letter, removes the item from this view.
 
 Garment cards and wear history show logged event letters after the starting sequence (for example, logging **F** changes `KG2` to `KG2F`). Wears without letters leave the sequence unchanged, and editing or deleting a log updates its letters in the sequence. Use **Edit** on the garment to change only the starting sequence.
