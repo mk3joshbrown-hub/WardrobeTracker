@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.11.3)
+# Wardrobe Tracker PWA (v1.11.4)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -61,6 +61,8 @@ Opening the original HTML file directly still works, but browsers do not install
 ## Stats: Wears by Event
 
 The Stats tab opens with **Wears by Event**. Tap event letters to select or deselect them in any order. The list shows each garment worn for at least one selected event once, with its total, event badges and latest matching wear date ("No date" for starting-sequence-only wears). A wear tagged with two selected events counts once toward the total, but appears in both event badges. Use **Order** to switch between Most worn, Recently worn, Longest ago and **Not yet worn**. Not yet worn lists garments with no wears for any selected event in the chosen period, oldest last-worn (any event) first, showing "Never" if the item has no dated wears. The **Period** selector at the top of Stats applies to every card (event list, event breakdown bars, **Garment Wear Counts**, group balance and category averages): All time, Last 30 days or This year. **Garment Wear Counts** ranks every garment by wears in the period (Most or Least worn) with per-event letter badges, so you can compare items side by side. Date-limited views count dated wear logs only; All time also includes starting event sequences. Versatility remains an all-time summary.
+
+All Stats sections are collapsible. Only **Wears by Event** starts open, and the shared **Period** selector stays visible. **Event Type Breakdown** shows each event's share of wears alongside its share of garments (for example, `10/20 garments (50%)`). Each garment with a matching event in the selected period counts once toward that event's share, even if it has several matching wears.
 
 **Logged Wear Coverage** shows the percentage of garments with at least one dated wear in the selected period, overall and by category. Expand a category's unworn count to see the individual garments. Both tagged and untagged wears count; starting event sequences and planned events do not, even in All time.
 

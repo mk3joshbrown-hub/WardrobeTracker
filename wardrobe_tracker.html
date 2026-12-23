@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.11.3)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.11.4)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -287,6 +287,9 @@
     /* Stats Tab */
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-bottom: 10px; }
     .stat-card h3 { margin: 0 0 8px 0; font-size: 0.9rem; }
+    .stat-card > summary { cursor: pointer; margin: -11px; padding: 11px; }
+    .stat-card[open] > summary { margin-bottom: 0; }
+    .stat-card > summary h3 { display: inline; margin: 0; }
     .bar-row { margin-bottom: 7px; }
     .bar-lbl { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 3px; color: var(--text); }
     .bar-track { height: 7px; background: var(--surface-alt); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
@@ -429,7 +432,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.11.3</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.11.4</span></div>
       <div class="header-backup-row">
         <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
           <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
@@ -547,8 +550,8 @@
         </div>
         <p class="ev-stat-note">Date ranges use logged wears only. All time also includes starting event sequences except in Logged Wear Coverage and Wear Frequency. Versatility is always all time.</p>
       </div>
-      <div class="stat-card">
-        <h3>Wears by Event</h3>
+      <details class="stat-card" open>
+        <summary><h3>Wears by Event</h3></summary>
         <p class="ev-stat-note">Toggle event letters to show garments worn for any of the selected events.</p>
         <div id="statsEventPicker" class="chip-grid" role="group" aria-label="Choose events"></div>
         <div class="ev-stat-tools">
@@ -562,14 +565,15 @@
         </div>
         <div id="statsEventSummary" class="ev-stat-summary"></div>
         <div id="statsEventList" class="ev-stat-list"></div>
-      </div>
-      <div class="stat-card">
-        <h3>Event Type Breakdown</h3>
+      </details>
+      <details class="stat-card">
+        <summary><h3>Event Type Breakdown</h3></summary>
+        <p class="ev-stat-note">Bars show each event's share of wears. Garment percentages show how much of your wardrobe has that event in the selected period, counting each garment once per event.</p>
         <div id="statsEventBars"></div>
         <div id="statsVersatilitySummary" style="margin-top:10px; font-size:0.76rem; color:var(--muted);"></div>
-      </div>
-      <div class="stat-card">
-        <h3>Garment Wear Counts</h3>
+      </details>
+      <details class="stat-card">
+        <summary><h3>Garment Wear Counts</h3></summary>
         <div class="ev-stat-tools">
           <label for="statsGarmentSort">Order</label>
           <select id="statsGarmentSort" onchange="statsGarmentSort=this.value;renderGarmentWearCounts();">
@@ -579,26 +583,26 @@
         </div>
         <div id="statsGarmentSummary" class="ev-stat-summary"></div>
         <div id="statsGarmentList" class="ev-stat-list"></div>
-      </div>
-      <div class="stat-card">
-        <h3>Logged Wear Coverage</h3>
+      </details>
+      <details class="stat-card">
+        <summary><h3>Logged Wear Coverage</h3></summary>
         <p class="ev-stat-note">Garments with at least one dated wear in the period, with or without event letters. Expand a category to see its unworn items.</p>
         <div id="statsCoverageSummary" class="ev-stat-summary"></div>
         <div id="statsCoverageList" class="ev-stat-list"></div>
-      </div>
-      <div class="stat-card">
-        <h3>Wear Frequency</h3>
+      </details>
+      <details class="stat-card">
+        <summary><h3>Wear Frequency</h3></summary>
         <p class="ev-stat-note">Typical gap (median days) between consecutive logged wear days in the period. Multiple logs on one day count once; at least two wear days are needed.</p>
         <div id="statsFrequencyList" class="ev-stat-list"></div>
-      </div>
-      <div class="stat-card">
-        <h3>Category Group Balance</h3>
+      </details>
+      <details class="stat-card">
+        <summary><h3>Category Group Balance</h3></summary>
         <div id="statsGroupBalance"></div>
-      </div>
-      <div class="stat-card">
-        <h3>Average Wears per Item by Category</h3>
+      </details>
+      <details class="stat-card">
+        <summary><h3>Average Wears per Item by Category</h3></summary>
         <div id="statsCategoryAverages"></div>
-      </div>
+      </details>
     </section>
 
     <!-- TAB 4: SETTINGS -->
@@ -2211,11 +2215,25 @@
     const loggedWearRows = db.garments.map(g => ({ g, days: getStatsLoggedWearDays(g, periodStart) }));
     renderLoggedWearCoverage(loggedWearRows);
     renderWearFrequency(loggedWearRows);
-    const counts = db.events.map(ev => ({ ev, total: db.garments.reduce((s, g) => s + getStatsEventCount(g, ev.code), 0) }));
+    const counts = db.events.map(ev => {
+      let total = 0, garments = 0;
+      for (const g of db.garments) {
+        const wears = getStatsEventCount(g, ev.code);
+        total += wears;
+        if (wears > 0) garments++;
+      }
+      return { ev, total, garments };
+    });
     const grand = counts.reduce((s, x) => s + x.total, 0) || 1;
-    document.getElementById("statsEventBars").innerHTML = counts.map(({ ev, total }) => {
+    const garmentTotal = db.garments.length;
+    document.getElementById("statsEventBars").innerHTML = counts.map(({ ev, total, garments }) => {
       const pct = Math.round((total / grand) * 100);
-      return `<div class="bar-row"><div class="bar-lbl"><span><strong>[${ev.code}]</strong> ${ev.label}</span><span>${total} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${ev.color}"></div></div></div>`;
+      const garmentPct = garmentTotal ? Math.round((garments / garmentTotal) * 100) : 0;
+      return `<div class="bar-row">
+        <div class="bar-lbl"><span><strong>[${escapeHtml(ev.code)}]</strong> ${escapeHtml(ev.label)}</span><span>${total} ${total === 1 ? "wear" : "wears"} (${pct}%)</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${escapeHtml(ev.color)}"></div></div>
+        <div class="ev-stat-note">${garments}/${garmentTotal} garments (${garmentPct}%)</div>
+      </div>`;
     }).join("");
     let spec = 0, cross = 0, none = 0;
     db.garments.forEach(g => {
