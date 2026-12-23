@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="icon" href="./icon-192.png" type="image/png" />
-  <title>Wardrobe &amp; Rotation Tracker (v1.11.1)</title>
+  <title>Wardrobe &amp; Rotation Tracker (v1.11.3)</title>
   <style>
     :root {
       --bg: #0B0F17;
@@ -220,6 +220,9 @@
     .event-search-chips[hidden] { display: none; }
     .event-search-chip { min-width: 38px; min-height: 36px; padding: 4px 9px; font-size: 0.75rem; }
     .event-search-chip[aria-pressed="true"] { color: var(--primary); background: var(--primary-soft); border-color: var(--primary); }
+    .active-filter-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; }
+    .active-filter-chips:empty, .active-filter-chips[hidden] { display: none; }
+    .active-filter-chip { min-height: 36px; padding: 4px 9px; font-size: 0.72rem; color: var(--text); background: var(--surface-alt); }
     .planner-reason { margin-top: -1px; color: var(--muted); font-size: 0.68rem; line-height: 1.35; }
     .week-header {
       background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
@@ -269,6 +272,10 @@
     .ev-rank { min-width: 20px; text-align: center; font-weight: 800; font-size: 0.78rem; color: var(--muted); }
     .ev-stat-num { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.68rem; color: var(--muted); min-width: 44px; }
     .ev-stat-num strong { font-size: 0.95rem; }
+    .stats-coverage-row { display: block; min-height: 0; }
+    .stats-coverage-row > summary { cursor: pointer; padding: 10px 0; }
+    .stats-frequency-value { text-align: right; }
+    .stats-frequency-value strong { white-space: nowrap; }
     .worn-row { display: flex; justify-content: space-between; align-items: center; background: var(--surface-alt); border: 1px solid var(--border); padding: 4px 7px; border-radius: 5px; font-size: 0.75rem; gap: 6px; }
     .selected-banner {
       background: var(--primary-soft); border: 1px solid rgba(56,189,248,0.4); color: var(--text);
@@ -411,6 +418,8 @@
     .plan-empty { padding: 12px; text-align: center; color: var(--muted); font-size: 0.8rem; }
     .plan-item-wrap { display: flex; flex-direction: column; gap: 3px; }
     .plan-conflict { padding-left: 42px; color: var(--warn); font-size: 0.7rem; }
+    .swap-option { width: 100%; min-height: 52px; flex-direction: column; align-items: stretch; text-align: left; color: var(--text); }
+    .swap-option-ident { display: flex; align-items: center; gap: 8px; }
     .sheet-actions { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-between; gap: 8px; margin: 12px -16px calc(-16px - env(safe-area-inset-bottom, 0px)); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--border); z-index: 2; }
   </style>
 </head>
@@ -420,7 +429,7 @@
   <!-- Header -->
   <header class="app-header">
     <div>
-      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.11.1</span></div>
+      <div class="app-title">👕 Wardrobe Tracker <span id="appVersionBadge" class="ver-badge">v1.11.3</span></div>
       <div class="header-backup-row">
         <button type="button" class="backup-reminder" id="headerBackupStatus" onclick="openBackupSettings()">
           <span id="headerBackupIcon" aria-hidden="true">&#9888;</span>
@@ -441,17 +450,21 @@
 
       <div class="filter-box">
         <div class="filter-row search-row">
-          <input type="text" id="searchInput" aria-label="Search garments" aria-describedby="garmentSearchStatus" data-text-placeholder="Search name, colour, sequence..." oninput="renderGarments()" />
-          <select id="garmentSearchMode" aria-label="Garment search mode" onchange="renderGarments()">
-            <option value="text">Text</option>
+          <input type="text" id="searchInput" aria-label="Search garments" placeholder="Search name, colour, type or sequence..." oninput="renderGarments()" />
+          <button class="xs" onclick="clearGarmentFilters()">Reset</button>
+        </div>
+        <div class="filter-row">
+          <select id="garmentSearchMode" aria-label="Event search filter" onchange="renderGarments()">
+            <option value="none">Any events</option>
             <option value="all">Has all</option>
             <option value="missing">Missing any</option>
             <option value="missing-all">Missing all</option>
           </select>
-          <button class="xs" onclick="clearGarmentFilters()">Reset</button>
+          <input type="text" id="garmentEventSearch" aria-label="Event letters to filter" aria-describedby="garmentSearchStatus" placeholder="Event letters, e.g. KWF" oninput="renderGarments()" autocomplete="off" />
         </div>
         <div id="garmentSearchStatus" class="form-status" role="status"></div>
         <div id="garmentEventSearchChips" class="event-search-chips" role="group" aria-label="Filter by event letter" hidden></div>
+        <div id="garmentActiveFilters" class="active-filter-chips" aria-label="Active garment filters" hidden></div>
         <div id="groupPillsRow" class="group-pills"></div>
         <div class="filter-row">
           <select id="categoryFilter" onchange="renderGarments()"><option value="ALL">All Categories</option></select>
@@ -503,16 +516,20 @@
       <div id="plannerSelectedDay" hidden>
         <div id="plannerSelectedBanner" class="selected-banner"></div>
         <div class="filter-row search-row">
-          <input type="search" id="plannerRotationSearch" aria-label="Search rotation suggestions" aria-describedby="plannerSearchStatus" data-text-placeholder="Search name, colour or type..." oninput="renderPlannerRotation()" autocomplete="off" />
-          <select id="plannerSearchMode" aria-label="Rotation search mode" onchange="renderPlannerRotation()">
-            <option value="text">Text</option>
+          <input type="search" id="plannerRotationSearch" aria-label="Search rotation suggestions" placeholder="Search name, colour or type..." oninput="renderPlannerRotation()" autocomplete="off" />
+          <select id="plannerSearchMode" aria-label="Event search filter" onchange="renderPlannerRotation()">
+            <option value="none">Any events</option>
             <option value="all">Has all</option>
             <option value="missing">Missing any</option>
             <option value="missing-all">Missing all</option>
           </select>
         </div>
+        <div class="filter-row">
+          <input type="search" id="plannerEventSearch" aria-label="Event letters to filter rotation suggestions" aria-describedby="plannerSearchStatus" placeholder="Event letters, e.g. KWF" oninput="renderPlannerRotation()" autocomplete="off" />
+        </div>
         <div id="plannerSearchStatus" class="form-status" role="status"></div>
         <div id="plannerEventSearchChips" class="event-search-chips" role="group" aria-label="Filter by event letter" hidden></div>
+        <div id="plannerActiveFilters" class="active-filter-chips" aria-label="Active rotation filters" hidden></div>
         <div id="plannerRotationList" style="display:flex; flex-direction:column; gap:5px;"></div>
       </div>
     </section>
@@ -528,7 +545,7 @@
             <option value="year">This year</option>
           </select>
         </div>
-        <p class="ev-stat-note">Applies to every Stats card. Date ranges use logged wears only; starting event sequences are included in All time.</p>
+        <p class="ev-stat-note">Date ranges use logged wears only. All time also includes starting event sequences except in Logged Wear Coverage and Wear Frequency. Versatility is always all time.</p>
       </div>
       <div class="stat-card">
         <h3>Wears by Event</h3>
@@ -562,6 +579,17 @@
         </div>
         <div id="statsGarmentSummary" class="ev-stat-summary"></div>
         <div id="statsGarmentList" class="ev-stat-list"></div>
+      </div>
+      <div class="stat-card">
+        <h3>Logged Wear Coverage</h3>
+        <p class="ev-stat-note">Garments with at least one dated wear in the period, with or without event letters. Expand a category to see its unworn items.</p>
+        <div id="statsCoverageSummary" class="ev-stat-summary"></div>
+        <div id="statsCoverageList" class="ev-stat-list"></div>
+      </div>
+      <div class="stat-card">
+        <h3>Wear Frequency</h3>
+        <p class="ev-stat-note">Typical gap (median days) between consecutive logged wear days in the period. Multiple logs on one day count once; at least two wear days are needed.</p>
+        <div id="statsFrequencyList" class="ev-stat-list"></div>
       </div>
       <div class="stat-card">
         <h3>Category Group Balance</h3>
@@ -870,6 +898,12 @@
       </div>
     </div>
   </form>
+</dialog>
+
+<dialog id="garmentSwapModal" aria-labelledby="garmentSwapTitle">
+  <div class="sheet-head"><h3 id="garmentSwapTitle">Swap planned garment</h3><button type="button" class="xs ghost" aria-label="Close garment swap" onclick="this.closest('dialog').close()">✕</button></div>
+  <p id="garmentSwapDescription" class="ev-stat-note"></p>
+  <div id="garmentSwapOptions" class="ev-stat-list"></div>
 </dialog>
 
 <script>
@@ -1452,7 +1486,7 @@
   let frozenGarmentOrder = null;
   let frozenFilterKey = null;
   function currentGarmentFilterKey() {
-    return [activeGroupFilter, document.getElementById("categoryFilter").value, document.getElementById("searchInput").value.trim().toLowerCase(), document.getElementById("garmentSearchMode").value, document.getElementById("wearLogFilter").value, activeEventSort].join("|");
+    return [activeGroupFilter, document.getElementById("categoryFilter").value, document.getElementById("searchInput").value.trim().toLowerCase(), document.getElementById("garmentSearchMode").value, document.getElementById("garmentEventSearch").value.trim().toLowerCase(), document.getElementById("wearLogFilter").value, activeEventSort].join("|");
   }
   function freezeGarmentOrder() {
     if (frozenGarmentOrder || !lastGarmentOrder.length) return;
@@ -1494,8 +1528,7 @@
     return new RegExp(tokens.map(t => t.count === 1 ? t.letter : `${t.letter}{${t.count}}`).join(""), "i");
   }
   function getEventSearchMatcher(input, mode, status) {
-    const isEventSearch = mode !== "text";
-    input.placeholder = isEventSearch ? "Event letters, e.g. KWF" : input.dataset.textPlaceholder;
+    const isEventSearch = mode !== "none";
     renderEventSearchChips(input.id);
     const query = input.value.trim();
     const letters = query.replace(/[\s,]/g, "");
@@ -1518,11 +1551,11 @@
   }
   function renderEventSearchChips(inputId) {
     const input = document.getElementById(inputId);
-    const modeId = inputId === "searchInput" ? "garmentSearchMode" : "plannerSearchMode";
-    const chipsId = inputId === "searchInput" ? "garmentEventSearchChips" : "plannerEventSearchChips";
+    const modeId = inputId === "garmentEventSearch" ? "garmentSearchMode" : "plannerSearchMode";
+    const chipsId = inputId === "garmentEventSearch" ? "garmentEventSearchChips" : "plannerEventSearchChips";
     const container = document.getElementById(chipsId);
     const mode = document.getElementById(modeId).value;
-    container.hidden = mode === "text";
+    container.hidden = mode === "none";
     if (container.hidden) { container.innerHTML = ""; return; }
     const selected = new Set((input.value.match(/[A-Za-z]/g) || []).map(code => code.toUpperCase()));
     container.innerHTML = db.events.map(event => {
@@ -1542,6 +1575,13 @@
       render();
       input.focus();
     });
+  }
+  function renderActiveFilterChips(containerId, filters) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = filters.map(({ id, label }) =>
+      `<button type="button" class="active-filter-chip" data-active-filter="${escapeHtml(id)}" aria-label="Remove ${escapeHtml(label)} filter">${escapeHtml(label)} <span aria-hidden="true">×</span></button>`
+    ).join("");
+    container.hidden = filters.length === 0;
   }
   function getEventObj(code) { return db.events.find(e => e.code === code) || { code, label: code, color: "#64748B" }; }
   function getTypeObj(id) { return db.garmentTypes.find(t => t.id === id) || db.garmentTypes[0] || { id: "", name: "Item", shortName: "ITM", svgKey: "", useItemColor: false }; }
@@ -1648,20 +1688,33 @@
     evSel.value = activeEventSort;
 
     const search = document.getElementById("searchInput");
-    const eventMatches = getEventSearchMatcher(search, document.getElementById("garmentSearchMode").value, document.getElementById("garmentSearchStatus"));
+    const eventSearch = document.getElementById("garmentEventSearch");
+    const eventMode = document.getElementById("garmentSearchMode").value;
+    const eventMatches = getEventSearchMatcher(eventSearch, eventMode, document.getElementById("garmentSearchStatus"));
     const q = search.value.toLowerCase();
-    const sequencePattern = eventMatches ? null : getTextSequencePattern(q.trim());
+    const sequencePattern = getTextSequencePattern(q.trim());
     const catF = catSel.value;
     const onlyWithoutLoggedWears = document.getElementById("wearLogFilter").value === "none";
     const targetEvs = activeEventSort === "NONE" ? [] : [activeEventSort];
+    const activeFilters = [];
+    if (search.value.trim()) activeFilters.push({ id: "text", label: `Text: ${search.value.trim()}` });
+    if (eventMode !== "none" && eventSearch.value.trim()) activeFilters.push({ id: "events", label: `${document.getElementById("garmentSearchMode").selectedOptions[0].text}: ${eventSearch.value.trim()}` });
+    if (activeGroupFilter !== "ALL") activeFilters.push({ id: "group", label: `Group: ${getGroupObj(activeGroupFilter).name}` });
+    if (catF !== "ALL") activeFilters.push({ id: "category", label: `Category: ${getCategoryObj(catF).name}` });
+    if (onlyWithoutLoggedWears) activeFilters.push({ id: "wear", label: "No logged wears" });
+    renderActiveFilterChips("garmentActiveFilters", activeFilters);
     const filtered = db.garments.filter(g => {
       const cat = getCategoryObj(g.categoryId);
       if (activeGroupFilter !== "ALL" && cat.groupId !== activeGroupFilter) return false;
       if (catF !== "ALL" && g.categoryId !== catF) return false;
       if (onlyWithoutLoggedWears && g.wearHistory.length > 0) return false;
-      if (eventMatches) return eventMatches(g);
+      if (eventMatches && !eventMatches(g)) return false;
       if (!q) return true;
-      return g.name.toLowerCase().includes(q) || g.colour.toLowerCase().includes(q) ||
+      const type = getTypeObj(g.typeId);
+      const spacedName = String(g.name || "").replace(/([a-z])([A-Z])/g, "$1 $2");
+      const searchable = [g.name, spacedName, g.colour, type.name, type.shortName]
+        .map(value => String(value || "").toLowerCase()).join(" ");
+      return q.split(/\s+/).every(term => searchable.includes(term)) ||
         (sequencePattern !== null && sequencePattern.test(expandEventSequence(getWearEventSequence(g)).join("")));
     });
     const naturalOrder = sortGarmentsByRotation(filtered, targetEvs);
@@ -1730,10 +1783,12 @@
 
   function resetGarmentSearch() {
     document.getElementById("searchInput").value = "";
-    document.getElementById("garmentSearchMode").value = "text";
+    document.getElementById("garmentSearchMode").value = "none";
+    document.getElementById("garmentEventSearch").value = "";
   }
   function clearGarmentFilters() {
     resetGarmentSearch();
+    document.getElementById("categoryFilter").value = "ALL";
     document.getElementById("wearLogFilter").value = "all";
     activeGroupFilter = "ALL";
     activeEventSort = "NONE";
@@ -1804,7 +1859,7 @@
             (plan.plannedGarmentIds || []).map(gid => {
               const pg = db.garments.find(x => x.id === gid); if (!pg) return "";
               const done = worn.some(we => we.g.id === gid);
-              return `<div class="plan-g-row${done ? " done" : ""}">${garmentIdentHtml(pg)}<div class="planner-item-actions">${plannerGarmentButton(pg)}${done ? `<span class="plan-done" aria-label="Worn">✓</span>` : `<button class="xs primary" onclick="event.stopPropagation();openWearModalFor('${iso}','${gid}')">Log</button>`}</div></div>`;
+              return `<div class="plan-g-row${done ? " done" : ""}">${garmentIdentHtml(pg)}<div class="planner-item-actions">${plannerGarmentButton(pg)}${done ? `<span class="plan-done" aria-label="Worn">✓</span>` : `<button class="xs primary" onclick="event.stopPropagation();openWearModalFor('${iso}','${gid}')">Log</button>`}<button type="button" class="xs" data-swap-date="${escapeHtml(iso)}" data-swap-garment="${escapeHtml(gid)}" aria-label="Swap ${escapeHtml(pg.name)}" onclick="event.stopPropagation();openGarmentSwap(this.dataset.swapDate,this.dataset.swapGarment)">Swap</button></div></div>`;
             }).join("") + `</div>` : "";
         const wornHtml = worn.map(we => `<div class="worn-row"><span>${escapeHtml(we.g.name)} ${(we.events || []).map(c => `<span class="badge" style="background:${getEventObj(c).color}">${c}</span>`).join(" ")}</span><div class="planner-item-actions">${plannerGarmentButton(we.g)}<button class="xs danger" onclick="event.stopPropagation();removeCalendarWear('${we.g.id}',${we.idx})">✕</button></div></div>`).join("");
         body += `<div id="plannerDay-${iso}" class="v-day-card ${isToday ? 'today' : ''} ${iso === selectedCalendarDate ? 'selected' : ''}" onclick="selectedCalendarDate='${iso}';renderPlanner();">
@@ -1824,9 +1879,18 @@
     const section = document.getElementById("plannerSelectedDay");
     const search = document.getElementById("plannerRotationSearch");
     const mode = document.getElementById("plannerSearchMode");
+    const eventSearch = document.getElementById("plannerEventSearch");
     const banner = document.getElementById("plannerSelectedBanner"); const list = document.getElementById("plannerRotationList");
     section.hidden = !selectedCalendarDate;
-    if (!selectedCalendarDate) { search.value = ""; mode.value = "text"; list.innerHTML = ""; return; }
+    if (!selectedCalendarDate) {
+      search.value = "";
+      mode.value = "none";
+      eventSearch.value = "";
+      getEventSearchMatcher(eventSearch, mode.value, document.getElementById("plannerSearchStatus"));
+      renderActiveFilterChips("plannerActiveFilters", []);
+      list.innerHTML = "";
+      return;
+    }
     const plan = db.plannedDays.find(p => p.date === selectedCalendarDate);
     const evs = plan ? plan.events : []; const pIds = plan ? (plan.plannedGarmentIds || []) : [];
     const canPlan = selectedCalendarDate >= toISO(THIS_MON);
@@ -1839,11 +1903,15 @@
     const hidden = db.garments.length - available.length;
     banner.innerHTML = `<div><strong>${canPlan ? "Planning " : ""}${escapeHtml(dateLabel)}</strong> ${evs.length ? "— Sorted for " + escapeHtml(evs.join(",")) : "— Longest unworn"}${canPlan ? ` · <span class="plan-count${pIds.length ? " on" : ""}">${pIds.length} planned</span>` : ""}${hidden ? ` · <span class="plan-hidden">${hidden} planned on other days hidden</span>` : ""}</div><button class="xs" aria-label="Close selected date" onclick="selectedCalendarDate=null;renderPlanner();">✕</button>`;
     const q = search.value.trim().toLowerCase();
-    const eventMatches = getEventSearchMatcher(search, mode.value, document.getElementById("plannerSearchStatus"));
-    const matches = available.filter(eventMatches || (g => matchesPlannerGarmentSearch(g, q)));
+    const eventMatches = getEventSearchMatcher(eventSearch, mode.value, document.getElementById("plannerSearchStatus"));
+    const activeFilters = [];
+    if (search.value.trim()) activeFilters.push({ id: "text", label: `Text: ${search.value.trim()}` });
+    if (mode.value !== "none" && eventSearch.value.trim()) activeFilters.push({ id: "events", label: `${mode.selectedOptions[0].text}: ${eventSearch.value.trim()}` });
+    renderActiveFilterChips("plannerActiveFilters", activeFilters);
+    const matches = available.filter(g => (!eventMatches || eventMatches(g)) && matchesPlannerGarmentSearch(g, q));
     list.innerHTML = sortGarmentsByRotation(matches, evs).map(g => buildCard(g, evs, {
       plannedIds: pIds, planDate: canPlan ? selectedCalendarDate : null, inPlanner: true, showPlannerReason: true
-    })).join("") || `<div class="plan-empty" role="status">${q ? "No available garments match your search." : "No garments available for this date."}</div>`;
+    })).join("") || `<div class="plan-empty" role="status">${q || eventSearch.value.trim() ? "No available garments match your filters." : "No garments available for this date."}</div>`;
   }
   function getPlanConflictMessage(iso, gid) {
     const plannedDates = db.plannedDays
@@ -1862,6 +1930,53 @@
     if (recentWear) conflicts.push(`${recentWear === iso ? "Already logged" : "Recently worn"} on ${formatDate(recentWear)}.`);
     return conflicts.join(" ");
   }
+  function openGarmentSwap(iso, garmentId) {
+    const plan = db.plannedDays.find(p => p.date === iso);
+    const garment = db.garments.find(g => g.id === garmentId);
+    if (!plan || !garment || !(plan.plannedGarmentIds || []).includes(garmentId)) return;
+    const alternatives = sortGarmentsByRotation(
+      db.garments.filter(g => getCategoryObj(g.categoryId).id === getCategoryObj(garment.categoryId).id &&
+        g.id !== garmentId && !(plan.plannedGarmentIds || []).includes(g.id)),
+      plan.events || []
+    );
+    document.getElementById("garmentSwapTitle").textContent = `Swap ${garment.name}`;
+    document.getElementById("garmentSwapDescription").textContent =
+      `Choose another ${getCategoryObj(garment.categoryId).name} item for ${new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}. Alternatives are ranked for this day's event tags.`;
+    document.getElementById("garmentSwapOptions").innerHTML = alternatives.length ? alternatives.map(alternative => {
+      const conflict = getPlanConflictMessage(iso, alternative.id);
+      return `<div class="plan-item-wrap">
+        <button type="button" class="plan-g-row swap-option" data-swap-to="${escapeHtml(alternative.id)}" aria-label="Replace ${escapeHtml(garment.name)} with ${escapeHtml(alternative.name)}">
+          <div class="swap-option-ident">${garmentIdentHtml(alternative)}</div>
+          <span class="planner-reason">${plannerSuggestionReason(alternative, plan.events || [])}</span>
+          ${conflict ? `<span class="plan-conflict">⚠ ${escapeHtml(conflict)}</span>` : ""}
+        </button>
+      </div>`;
+    }).join("") : `<div class="plan-empty">No other garments in this category to swap in.</div>`;
+    document.getElementById("garmentSwapModal").dataset.date = iso;
+    document.getElementById("garmentSwapModal").dataset.garmentId = garmentId;
+    document.getElementById("garmentSwapModal").showModal();
+  }
+  document.getElementById("garmentSwapOptions").addEventListener("click", event => {
+    const button = event.target.closest("[data-swap-to]");
+    if (!button) return;
+    const dialog = document.getElementById("garmentSwapModal");
+    const iso = dialog.dataset.date;
+    const fromId = dialog.dataset.garmentId;
+    const toId = button.dataset.swapTo;
+    const plan = db.plannedDays.find(p => p.date === iso);
+    const from = db.garments.find(g => g.id === fromId);
+    const to = db.garments.find(g => g.id === toId);
+    if (!plan || !from || !to || getCategoryObj(from.categoryId).id !== getCategoryObj(to.categoryId).id) return;
+    const ids = plan.plannedGarmentIds || [];
+    const index = ids.indexOf(fromId);
+    if (index < 0 || ids.includes(toId)) return;
+    const conflict = getPlanConflictMessage(iso, toId);
+    if (conflict && !window.confirm(`${conflict}\n\nSwap it in anyway?`)) return;
+    ids[index] = toId;
+    persist();
+    dialog.close();
+    renderPlanner();
+  });
   function toggleQuickPlan(iso, gid) {
     let plan = db.plannedDays.find(p => p.date === iso);
     if (!plan) { plan = { date: iso, note: "", events: [], plannedGarmentIds: [] }; db.plannedDays.push(plan); }
@@ -1882,8 +1997,34 @@
     const btn = e.target.closest("[data-plan-toggle]"); if (!btn || !selectedCalendarDate) return;
     toggleQuickPlan(selectedCalendarDate, btn.dataset.planToggle);
   });
-  attachEventSearchChipHandler("garmentEventSearchChips", "searchInput", renderGarments);
-  attachEventSearchChipHandler("plannerEventSearchChips", "plannerRotationSearch", renderPlannerRotation);
+  attachEventSearchChipHandler("garmentEventSearchChips", "garmentEventSearch", renderGarments);
+  attachEventSearchChipHandler("plannerEventSearchChips", "plannerEventSearch", renderPlannerRotation);
+  document.getElementById("garmentActiveFilters").addEventListener("click", event => {
+    const button = event.target.closest("[data-active-filter]");
+    if (!button) return;
+    switch (button.dataset.activeFilter) {
+      case "text": document.getElementById("searchInput").value = ""; break;
+      case "events":
+        document.getElementById("garmentSearchMode").value = "none";
+        document.getElementById("garmentEventSearch").value = "";
+        break;
+      case "group": activeGroupFilter = "ALL"; break;
+      case "category": document.getElementById("categoryFilter").value = "ALL"; break;
+      case "wear": document.getElementById("wearLogFilter").value = "all"; break;
+      default: return;
+    }
+    renderGarments();
+  });
+  document.getElementById("plannerActiveFilters").addEventListener("click", event => {
+    const button = event.target.closest("[data-active-filter]");
+    if (!button) return;
+    if (button.dataset.activeFilter === "text") document.getElementById("plannerRotationSearch").value = "";
+    else if (button.dataset.activeFilter === "events") {
+      document.getElementById("plannerSearchMode").value = "none";
+      document.getElementById("plannerEventSearch").value = "";
+    } else return;
+    renderPlannerRotation();
+  });
   function removeCalendarWear(gid, idx) {
     const g = db.garments.find(x => x.id === gid);
     if (g) { g.wearHistory.splice(idx, 1); persist(); renderPlanner(); }
@@ -1911,6 +2052,53 @@
   }
   function getStatsPeriodLabel() {
     return statsEventPeriod === "30days" ? "Last 30 days" : statsEventPeriod === "year" ? "This year" : "All time";
+  }
+  function getStatsLoggedWearDays(g, start) {
+    const days = new Set();
+    for (const { date } of g.wearHistory) {
+      if (!date || date > TODAY_ISO || (start && date < start)) continue;
+      const time = Date.parse(`${date}T00:00:00Z`);
+      if (Number.isFinite(time)) days.add(time / 86400000);
+    }
+    return [...days].sort((a, b) => a - b);
+  }
+  function renderLoggedWearCoverage(rows) {
+    const categories = new Map();
+    let totalWorn = 0;
+    for (const { g, days } of rows) {
+      const cat = getCategoryObj(g.categoryId);
+      if (!categories.has(cat.id)) categories.set(cat.id, { name: cat.name, worn: 0, unworn: [] });
+      const group = categories.get(cat.id);
+      if (days.length) { group.worn++; totalWorn++; }
+      else group.unworn.push(g);
+    }
+    document.getElementById("statsCoverageSummary").textContent = rows.length
+      ? `${getStatsPeriodLabel()} · ${totalWorn} of ${rows.length} garments worn (${Math.round(totalWorn * 100 / rows.length)}%)` : "";
+    document.getElementById("statsCoverageList").innerHTML = rows.length
+      ? [...categories.values()].sort((a, b) => a.name.localeCompare(b.name)).map(({ name, worn, unworn }) => {
+        const total = worn + unworn.length;
+        const label = `<strong>${escapeHtml(name)}</strong>: ${worn} of ${total} worn (${Math.round(worn * 100 / total)}%)`;
+        if (!unworn.length) return `<div class="ref-row stats-coverage-row">${label}</div>`;
+        return `<details class="ref-row stats-coverage-row">
+          <summary>${label} · ${unworn.length} unworn</summary>
+          <div class="ev-stat-list">${unworn.sort((a, b) => a.name.localeCompare(b.name)).map(g =>
+            `<div class="plan-g-row">${garmentIdentHtml(g)}</div>`).join("")}</div>
+        </details>`;
+      }).join("") : `<div class="plan-empty">Add garments to see logged wear coverage.</div>`;
+  }
+  function renderWearFrequency(rows) {
+    const frequency = rows.map(({ g, days }) => {
+      const gaps = days.slice(1).map((day, i) => day - days[i]).sort((a, b) => a - b);
+      const mid = (gaps.length - 1) / 2;
+      const median = gaps.length ? (gaps[Math.floor(mid)] + gaps[Math.ceil(mid)]) / 2 : null;
+      return { g, count: days.length, median };
+    }).sort((a, b) => (a.median ?? Infinity) - (b.median ?? Infinity) || a.g.name.localeCompare(b.g.name));
+    document.getElementById("statsFrequencyList").innerHTML = frequency.length
+      ? frequency.map(({ g, count, median }) => `<div class="plan-g-row ev-stat-row">
+          ${garmentIdentHtml(g)}
+          <span class="ev-stat-num stats-frequency-value">${median === null ? "" : `<strong>${median} day${median === 1 ? "" : "s"}</strong>`}
+            <span>${count} wear day${count === 1 ? "" : "s"}${median === null ? " (need 2)" : ""}</span></span>
+        </div>`).join("") : `<div class="plan-empty">Add garments to see wear frequency.</div>`;
   }
   let statsGarmentSort = "most";
   function renderGarmentWearCounts() {
@@ -2019,6 +2207,10 @@
   function renderStats() {
     renderEventWearList();
     renderGarmentWearCounts();
+    const periodStart = getStatsPeriodStart();
+    const loggedWearRows = db.garments.map(g => ({ g, days: getStatsLoggedWearDays(g, periodStart) }));
+    renderLoggedWearCoverage(loggedWearRows);
+    renderWearFrequency(loggedWearRows);
     const counts = db.events.map(ev => ({ ev, total: db.garments.reduce((s, g) => s + getStatsEventCount(g, ev.code), 0) }));
     const grand = counts.reduce((s, x) => s + x.total, 0) || 1;
     document.getElementById("statsEventBars").innerHTML = counts.map(({ ev, total }) => {
@@ -2431,7 +2623,10 @@
   function matchesPlannerGarmentSearch(g, q) {
     if (!q) return true;
     const type = getTypeObj(g.typeId);
-    return [g.name, g.colour, type.name, type.shortName].some(v => String(v || "").toLowerCase().includes(q));
+    const spacedName = String(g.name || "").replace(/([a-z])([A-Z])/g, "$1 $2");
+    const searchable = [g.name, spacedName, g.colour, type.name, type.shortName]
+      .map(value => String(value || "").toLowerCase()).join(" ");
+    return q.split(/\s+/).every(term => searchable.includes(term));
   }
   function getPlanEventCodes() {
     return Array.from(document.querySelectorAll('#planEventChips input[name="planEvCb"]:checked'), input => input.value);

@@ -1,4 +1,4 @@
-# Wardrobe Tracker PWA (v1.11.1)
+# Wardrobe Tracker PWA (v1.11.3)
 
 Wardrobe Tracker uses the same phone installation and offline approach as ScorePulse. It runs in a standalone window and keeps wardrobe data in browser storage, with no account or sync.
 
@@ -30,7 +30,7 @@ Pick a library icon as a garment type's default or choose **Library** when editi
 
 Tap **Edit** beside an event letter to load it into the form, change its letter, label or colour, then tap **Update** (or **Cancel**). Changing the letter also updates garment event sequences, wear logs and day plans that use it. Event letters are a single A–Z character.
 
-On **Garments** and in the selected-day **Planner** rotation list, choose **Has all** and enter `KWF` or `K, W, F` to find items with all three letters in any order. You can also tap event-letter chips to build the search. Choose **Missing any** to find items missing at least one of those letters, or **Missing all** to find items with none of them. These modes check the starting sequence and logged wears, not planned events. Choose **Text** to return to regular search.
+On **Garments** and in the selected-day **Planner** rotation list, enter one or more name, colour or type terms in the text search (for example, `navy trunk`), then independently choose **Has all** and enter `KWF` or `K, W, F` in the event-letter filter to find items with all three letters in any order. You can also tap event-letter chips to build the event filter. Choose **Missing any** to find items missing at least one of those letters, or **Missing all** to find items with none of them. These modes check the starting sequence and logged wears, not planned events. Active filters appear as removable chips; on Garments these include group, category and wear-log filters too.
 
 On **Garments**, **Text** search matches event sequences in order. `K^2`, `K²`, and `KK` all find two consecutive Ks in the starting sequence and logged wears.
 
@@ -52,6 +52,8 @@ Tapping a day opens a sheet where **Planned Garments** are grouped into collapsi
 
 Tapping a day in the current or next week shows the rotation list for that date. Each garment card has a **+ Plan** button to add it to that day's plan in one tap; it changes to **✓ Planned** (tap again to remove). The banner shows how many items are planned. Items already planned for a different day (today or later) are left out of the list so it only suggests garments that are still free; the banner shows how many were hidden. In the Plan Day sheet, selecting an item that is planned for another upcoming day or was worn in the prior 7 days shows a warning and asks for confirmation; you can choose to keep it planned anyway.
 
+Tap **Swap** beside a planned garment to see same-category alternatives, ranked for that day's event tags. Choosing a replacement preserves the other planned garments, event tags and note. If the replacement is already planned elsewhere or was worn recently, confirm before swapping it in.
+
 Use the search box below the selected date's banner to filter rotation suggestions by garment name, colour, or type (including its abbreviation); event chips can build event-letter searches. Matching garments keep their rotation order, and items planned for other days stay hidden. Each suggestion explains its ranking with counts for the selected day's event letters and the last worn date, or the longest-unworn date when no event is selected.
 
 Opening the original HTML file directly still works, but browsers do not install PWAs from `file:` URLs and the hosted app cannot read data saved there. Use an HTTP localhost server for desktop testing or an HTTPS URL for phone installation.
@@ -59,6 +61,10 @@ Opening the original HTML file directly still works, but browsers do not install
 ## Stats: Wears by Event
 
 The Stats tab opens with **Wears by Event**. Tap event letters to select or deselect them in any order. The list shows each garment worn for at least one selected event once, with its total, event badges and latest matching wear date ("No date" for starting-sequence-only wears). A wear tagged with two selected events counts once toward the total, but appears in both event badges. Use **Order** to switch between Most worn, Recently worn, Longest ago and **Not yet worn**. Not yet worn lists garments with no wears for any selected event in the chosen period, oldest last-worn (any event) first, showing "Never" if the item has no dated wears. The **Period** selector at the top of Stats applies to every card (event list, event breakdown bars, **Garment Wear Counts**, group balance and category averages): All time, Last 30 days or This year. **Garment Wear Counts** ranks every garment by wears in the period (Most or Least worn) with per-event letter badges, so you can compare items side by side. Date-limited views count dated wear logs only; All time also includes starting event sequences. Versatility remains an all-time summary.
+
+**Logged Wear Coverage** shows the percentage of garments with at least one dated wear in the selected period, overall and by category. Expand a category's unworn count to see the individual garments. Both tagged and untagged wears count; starting event sequences and planned events do not, even in All time.
+
+**Wear Frequency** shows each garment's median gap in days between consecutive logged wear dates in the selected period, shortest gap first. Multiple entries on the same date count as one wear day. A garment needs at least two distinct wear dates in the period to show a gap.
 
 ## Event letters on wear logs
 
